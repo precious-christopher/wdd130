@@ -4,7 +4,7 @@
     --accent1-color: #264653;
     --accent2-color: #e9c46a;
     --heading-font: "Times New Roman", "Georgia", serif;
-    --body-font: Arial, Helvetica, sans-serifn;
+    --body-font: Arial, Helvetica, sans-serif;
 }
 
 * {
@@ -25,6 +25,7 @@ footer {
     margin: 0 auto;
 }
 
+/* HEADER - kept ONLY ONCE, deleted the duplicate */
 header {
     display: grid;
     grid-template-columns: 120px 1fr;
@@ -38,30 +39,7 @@ header img {
     height: auto;
 }
 
-nav {
-    display: flex;
-    justify-content: space-around;
-    align-items: center;
-}
-
-nav a {
-    color: white;
-    text-decoration: none;
-}
-
-header {
-    display: grid;
-    grid-template-columns: 120px 1fr;
-    align-items: center;
-    background-color: var(--primary-color);
-    padding: 10px 20px;
-}
-
-header img {
-    width: 100px;
-    height: auto;
-}
-
+/* NAV - kept ONLY ONCE, merged all nav rules together */
 nav {
     display: flex;
     justify-content: space-around;
@@ -107,7 +85,6 @@ h1 {
     width: 100%;
     padding: 16px;
     text-align: center;
-    opacity: 0.7;
     background-color: var(--accent1-color);
     color: #fff;
 }
@@ -126,19 +103,6 @@ h1 {
     float: right;
     width: 125px;
     margin-left: 16px;
-}
-
-.socialmedia img {
-    width: 32px;
-    height: 32px;
-}
-
-nav {
-    background-color: var(--secondary-color);
-}
-
-h2 {
-    color: var(--accent2-color);
 }
 
 .history {
@@ -175,16 +139,21 @@ h2 {
     margin: 0;
 }
 
+/* ADVENTURES IMG - kept ONLY ONCE, merged the two rules */
 .adventures img {
     width: 100%;
-    height: auto;
+    height: 150px;
+    object-fit: cover;
 }
 
+/* FOOTER - FIXED: now same background as header */
 footer {
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 10px 20px;
+    background-color: var(--primary-color);
+    color: white;
 }
 
 .socialmedia {
@@ -192,13 +161,8 @@ footer {
     gap: 15px;
 }
 
+/* SOCIALMEDIA IMG - kept ONLY ONCE */
 .socialmedia img {
     width: 30px;
     height: auto;
-}
-
-.adventures img {
-    width: 100%;
-    height: 150px;
-    object-fit: cover;
 }
