@@ -1,19 +1,12 @@
 table {
     border-collapse: collapse;
-    border: 2px solid rgb(140 140 140);
+    border: 2px solid rgb(140, 140, 140);
     letter-spacing: 1px;
 }
 
 th,
 td {
-    border-collapse: collapse;
-    border: 2px Solid rgb(140 140 140);
-    letter-spacing: 1px;
-}
-
-th,
-td {
-    border: 1px solid rgb(160 160 160);
+    border: 1px solid rgb(160, 160, 160);
     padding: 8px 12px;
     text-align: center;
 }
