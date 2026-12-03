@@ -218,3 +218,47 @@ footer p {
     height: auto;
     border-radius: 8px;
 }
+
+/* Fix contact form layout */
+form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+form input[type="text"],
+form input[type="email"],
+form textarea {
+    width: 100%;
+    padding: 10px;
+    box-sizing: border-box;
+}
+
+form label {
+    margin-top: 10px;
+}
+
+/* Fix employees alignment */
+.employees {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    align-items: flex-start;
+}
+
+.employees figure {
+    flex: 1;
+    margin: 0;
+    text-align: center;
+    transform: none !important;
+}
+
+.employees img {
+    width: 100%;
+    height: 300px;
+    object-fit: cover;
+    border-radius: 10px;
+    transform: none !important;
+}
