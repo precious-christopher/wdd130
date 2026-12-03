@@ -12,7 +12,7 @@
 
 <body>
     <header>
-        <img src="images/logo.jpg" alt="Whitewater Rafting logo">
+        <img src="images/logo.webp" alt="Whitewater Rafting logo">
         <nav>
             <a href="index.html">Home</a>
             <a href="about.html">About Us</a>
@@ -41,14 +41,13 @@
                 <input t ype="email" id="email" name="email" required>
 
                 <p>Purpose of Message</p>
-                <label><input type="radio" name="purpose" value="general" checked> General Inquiry</label>
-                <label><input type="radio" name="purpose" value="reservation"> Reservation Question</label>
-                <label><input type="radio" name="purpose" value="website"> Website Suggestion</label>
-
+                <label><input type="radio" id="general" name="purpose" value="general" checked> General Inquiry</label>
+                <label><input type="radio" id="reservation" name="purpose" value="reservation"> Reservation Question</label>
+                <label><input type="radio" id="website" name="purpose" value="website"> Website Suggestion</label>
                 <label for="message">Message</label>
                 <textarea id="message" name="message" rows="5" required></textarea>
 
-                <label><input type="checkbox" name="newsletter"> Please subscribe me to the monthly newsletter</label>
+                <label><input type="checkbox" id="newsletter" name="newsletter"> Please subscribe me to the monthly newsletter</label>
 
                 <button type="submit">Get in Touch</button>
             </form>

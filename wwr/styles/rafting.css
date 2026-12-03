@@ -201,25 +201,6 @@ footer p {
     display: block;
 }
 
-.employees {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 20px;
-    justify-content: center;
-    text-align: center;
-}
-
-.employees h2 {
-    width: 100%;
-}
-
-.employees img {
-    width: 200px;
-    height: auto;
-    border-radius: 8px;
-}
-
-/* Fix contact form layout */
 form {
     display: flex;
     flex-direction: column;
@@ -240,19 +221,23 @@ form label {
     margin-top: 10px;
 }
 
-/* Fix employees alignment */
 .employees {
     display: flex;
+    flex-wrap: wrap;
     gap: 20px;
     justify-content: center;
     align-items: flex-start;
+    text-align: center;
+}
+
+.employees h2 {
+    width: 100%;
 }
 
 .employees figure {
     flex: 1;
     margin: 0;
     text-align: center;
-    transform: none !important;
 }
 
 .employees img {
@@ -260,5 +245,4 @@ form label {
     height: 300px;
     object-fit: cover;
     border-radius: 10px;
-    transform: none !important;
 }
