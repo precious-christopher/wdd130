@@ -1,0 +1,2535 @@
+$(document).ready(function() {
+
+    var $body = $('body');
+
+
+    // this allows to disable the checkValiditiy performed on form submit
+    // sometimes it interacts with old browsers in a wierd way
+    var disableFormSubmitCheckValidity = false;
+    window.kms5main_disableFormSubmitCheckValidity = function() {
+        disableFormSubmitCheckValidity = true;
+    };
+
+    //mark Ios device with a class
+    if (navigator.userAgent.match(/(iPod|iPhone|iPad)/)) {
+        $('html').addClass('ios');
+    }
+    if ($('html').hasClass('no-formvalidation')) {//HTML5 Form Validation support for old browsers
+        $("form").submit(function() {
+            if (!disableFormSubmitCheckValidity) {
+                $('.removemeplease').remove();
+                $(this).checkValidity();
+            }
+        });
+    }
+
+    //for ie<9 support of placeholders
+    if (typeof $().placeholder != 'undefined') {
+        $('input[placeholder]').placeholder();
+    }
+    $('#showsearch').click(function(e) {
+        e.preventDefault();
+        $(this).parents('div').find('.mobile-gallerysearchbar #mobile-catsearch').focus();
+    });
+
+    // loading messages in tabs
+    $body.on('show', '[data-toggle="tab"]', function(e) {
+        var id = $(e.target).attr('href');
+        if ($(id).length)
+            $(id).find('.loadingMsg').removeClass('hidden');//loading message is hidden because of bug in bootstrap where pane that was hidden by hidden-{media} content is shown before moving to the tab
+    });
+    // main data Caruosel //
+    if (typeof $().carousel == 'function' && $('.mainCarousel').length > 0) {
+        carousel = $('.mainCarousel');
+        carousel.attr('data-interval', 'false');
+        carousel.carousel({
+            'interval': false
+        });
+    }
+
+    $('.carousel').not('.nofocus').kmsCarouselFocus();
+    $('.carousel-nav a[data-to]').kmsCarouselNav();
+
+    $('input[isrequired]').keyup(function() {
+        if ($(this).val().length > 0) {
+            $(this).parents('.control-group').removeClass('error');
+            $(this).siblings('[class*="help"]').hide();
+        }
+        else {
+            $(this).parents('.control-group').addClass('error');
+            $(this).siblings('[class*="help"]').show();
+        }
+
+    });
+
+
+
+    initSidr(GLOBAL_KMS.alternateHeader);
+
+    mainCarousel = $('.mainCarousel').first();
+
+    /*BootBox Wrapper*/
+    $body.on("show",'.bootbox', function (ev) {
+        if (ev.target !== this) {
+            return;
+        }
+
+        kmsPlayerZindex(-1);
+    });
+    $body.on("hide",'.bootbox' ,function (ev) {
+        if (ev.target !== this) {
+            return;
+        }
+
+        //setting focus on the element that spawned the dialog.
+        //the use of setTimeout here is to ensure we are the last to activate focus on the element.
+        setTimeout(function(){
+            $('.activeModal').focus();
+            $('.activeModal').removeClass('activeModal');}, 100);
+
+        kmsPlayerZindex(1);
+    });
+
+    $('.disabled').kmsInitDisable();
+
+    //fix Sub level navigation not working on Mac Safari
+    $('.dropdown').on("mouseenter", 'li.dropdown-submenu', function() {
+        openDropDownSubMenu($(this));
+    });
+
+    $('.dropdown').on("mouseleave", 'li.dropdown-submenu', function() {
+        closeDropDownSubMenu($(this));
+    });
+
+    // adds token to each ajax request to prevent csrf attacks
+    $.ajaxPrefilter(function(options, originalOptions, jqXHR) {
+        var ajax_nonce = $("meta[name=xsrf-ajax-nonce]").attr("content");
+        var prefix = '&';
+        if (!options.data) {
+            options.data = '';
+            prefix = '';
+        }
+
+        options["beforeSend"] = function(jqXHR){
+            // send CSRF token only in same-domain requests (i.e. to KMS)
+            if(!options['crossDomain'])
+            {
+                var ajax_nonce = $("meta[name=xsrf-ajax-nonce]").attr("content");
+                jqXHR.setRequestHeader('X-Kms-Nonce', ajax_nonce);
+            }
+        };
+    });
+
+    // add focus to modals
+    $body.on('shown', '.modal',  function(ev){
+        if (ev.target !== this) {
+            return;
+        }
+
+        $('.modal').focus();
+        $('.modal').find("[autofocus]:first").focus();
+    });
+
+    // add focus to forms - initial page load
+    $("[autofocus]:first").focus();
+
+    // tabs accessibility
+    $body.on('shown', 'a[data-toggle="tab"]', function (e) {
+        // first page load - make sure that the shown pane tab has the aria-selected=true on it.
+        $(e.currentTarget).attr('aria-selected', true);
+
+        // when switching to a different tab - find the 'active' tab and mark the tab as aria-selected.
+        var $tabsContainer = $(e.currentTarget).parents('ul.nav-tabs');
+        $tabsContainer.children('li').each(function(index, item) {
+            var $item = $(item),
+                selected = $item.hasClass('active'),
+                tabindex = selected ? 0 : -1;
+
+            if ($item.hasClass('dropdown')) {
+                return;
+            }
+
+            $item.find('a[data-toggle="tab"]').attr('aria-selected', selected).attr('tabindex', tabindex);
+        });
+
+        // add focus to forms inside tabs
+        var pane = $(e.target).attr('href');
+        $(pane).find("[autofocus]:first").focus();
+    });
+
+    // Enable keyboard arrow navigation for tab interface
+    $body.on('keydown', 'a[data-toggle="tab"]', function (e) {
+        var $currentTab = $(e.currentTarget);
+        var $tabsContainer = $currentTab.parents('ul');
+        var $tabs = $tabsContainer.children('li').not('.dropdown');
+
+        switch (e.key) {
+            case 'ArrowLeft':
+                moveFocusToPreviousTab($currentTab, $tabs);
+                break;
+
+            case 'ArrowRight':
+                moveFocusToNextTab($currentTab, $tabs);
+                break;
+
+            case 'Home':
+                moveFocusToFirstTab($tabs);
+                break;
+
+            case 'End':
+                moveFocusToLastTab($tabs);
+                break;
+
+            case ' ':
+                e.preventDefault();
+                $(e.currentTarget).trigger("click");
+                break;
+
+            default:
+                break;
+        }
+    });
+
+    function moveFocusToPreviousTab($currentTab, $tabs) {
+        var index = $tabs.index($currentTab.parent());
+        var previousIndex = (index === 0) ? $tabs.length - 1 : index - 1;
+        var $previousTab = $($tabs[previousIndex]).find('a[data-toggle="tab"]');
+        $previousTab.focus();
+    }
+
+    function moveFocusToNextTab($currentTab, $tabs) {
+        var index = $tabs.index($currentTab.parent());
+        var nextIndex = (index === $tabs.length - 1) ? 0 : index + 1;
+        var $nextTab = $($tabs[nextIndex]).find('a[data-toggle="tab"]');
+        $nextTab.focus();
+    }
+
+    function moveFocusToFirstTab($tabs) {
+        var $firstTab = $($tabs[0]).find('a[data-toggle="tab"]');
+        $firstTab.focus();
+    }
+
+    function moveFocusToLastTab($tabs) {
+        var $lastTab = $($tabs[$tabs.length - 1]).find('a[data-toggle="tab"]');
+        $lastTab.focus();
+    }
+
+    // changing accessibility active state on press
+    $body.on('click', '[data-toggle="buttons-radio"] button', function(e) {
+        $(this.parentElement).find('button').attr("aria-checked", "false");
+        this.setAttribute("aria-checked", "true");
+    });
+
+    // add expanded to drop down menus
+    $body.on('click', '.dropdown-toggle',  function(e){
+        var elem = $(e.currentTarget);
+        var menuId = elem.attr('aria-controls');
+        // Only proceed with ARIA attributes if menuId exists
+        if (!menuId) {
+            return;
+        }
+        var $menu = $('#' + menuId);
+
+        // Check if menu is currently collapsed
+        if (elem.attr('aria-expanded') === 'false') {
+            // Expand the menu and make it visible to screen readers
+            elem.attr('aria-expanded', 'true');
+            $menu.attr('aria-hidden', 'false');
+
+            // Close menu when clicking outside
+            $('body').one('click', function(event) {
+                // Check if click is outside menu and not on trigger element
+                if (!$(event.target).closest('#' + menuId).length && !$(event.target).is(elem)) {
+                    // Collapse the menu and hide from screen readers
+                    elem.attr('aria-expanded', 'false');
+                    $menu.attr('aria-hidden', 'true');
+                    // Clean up keyboard event listener
+                    $(document).off('keydown.ariaMenu');
+                }
+            });
+
+            // Handle keyboard navigation
+            $(document).on('keydown.ariaMenu', function(event) {
+                const isEscape = event.key === 'Escape' || event.keyCode === 27;
+                const isTab = event.key === 'Tab' || event.keyCode === 9;
+
+                // Close menu on Escape or Tab key press
+                if (isEscape || isTab) {
+                    // Collapse the menu and hide from screen readers
+                    elem.attr('aria-expanded', 'false');
+                    $menu.attr('aria-hidden', 'true');
+                    // Remove keyboard event listener
+                    $(document).off('keydown.ariaMenu');
+                }
+            });
+        } else {
+            // If menu is expanded, collapse it and hide from screen readers
+            elem.attr('aria-expanded', 'false');
+            $menu.attr('aria-hidden', 'true');
+            // Clean up keyboard event listener
+            $(document).off('keydown.ariaMenu');
+        }
+    });
+
+    // Handle keyboard navigation for all dropdown toggles
+    $body.on('keydown', '.dropdown-toggle', function(e) {
+        // Support Enter, Space, and Arrow Down for opening dropdown and moving focus
+        const keys = ['Enter', ' ', 'ArrowDown'];
+        if (keys.includes(e.key)) {
+            e.preventDefault();
+            e.stopPropagation();
+
+            // Only proceed if the element has aria-controls
+            var $elem = $(e.currentTarget);
+            if($elem.attr('aria-controls')) {
+                // Trigger click to open dropdown if not already open
+                $elem.trigger('click');
+                
+                // Move focus to first item after dropdown opens
+                setTimeout(() => {
+                    $('#' + $elem.attr('aria-controls') + ' li:first-child a').focus();
+                }, 0);
+            }
+        }
+    });
+
+});
+
+//this func is overwritten in native-func.js since cordova kdp api is different
+function kdpEvaluateWrapper(termToEvaluate, callback){
+
+        if (kdp) {
+            var evaluatedTerm = kdp.evaluate(termToEvaluate);
+            if ($.isFunction(callback)) {
+                callback(evaluatedTerm);
+            }
+            else{
+                jsLog("kdpEvaluateWrapper: " + callback + " is not a function");
+            }
+         }
+}
+
+// Player API that behaves the same for V2 and V7
+// Note: RAPT is currently not supported
+var kms_playerHelper = {
+    // region Internals
+    _getV2Player: function() {
+        return this._v2Player || window.kdp;
+    },
+
+    _getV7Player: function() {
+        return window.kalturaPlayer;
+    },
+    // endregion
+
+    // region API
+    // region Events
+    onLoad: function(callback) {
+        // V2 player
+        $(function() {
+            if (window.kms_kWidgetJsLoader) {
+                kms_kWidgetJsLoader.onkWidgetLoad(function() {
+                    window.kWidget.addReadyCallback(function(playerId) {
+                        kms_playerHelper._v2Player = document.getElementById(playerId);
+                        callback();
+                    });
+                });
+            }
+        });
+
+        // V7 player
+        window.addEventListener('kms_playerReady', callback);
+    },
+    onLoadPromise: function() {
+        return $.Deferred(function(defer) {
+            kms_playerHelper.onLoad(defer.resolve);
+        }).promise();
+    },
+
+    onTimeUpdated: function(callback) {
+        if (this._getV2Player()) {
+            this._getV2Player().addJsListener('playerUpdatePlayhead', callback);
+        } else if (this._getV7Player()) {
+            this._getV7Player().addEventListener(this._getV7Player().Event.TIME_UPDATE, function() {
+                callback(kms_playerHelper.getCurrentTime());
+            });
+        }
+    },
+
+    onSeekEnd: function(callback) {
+        if (this._getV2Player()) {
+            this._getV2Player().addJsListener('playerSeekEnd', callback);
+        } else if (this._getV7Player()) {
+            this._getV7Player().addEventListener(this._getV7Player().Event.SEEKED, callback);
+        }
+    },
+    // endregion
+
+    // region Getters/setters/actions
+    reload: function() {
+        if (this._getV2Player()) {
+            var playerId = this._getV2Player().id;
+            window.kWidget.destroy(playerId);
+            window.kms_kWidgetJsLoader.embed(playerId, window.kMainPlayerEmbedObject);
+        } else if (this._getV7Player()) {
+            var entryId = this._getV7Player().sources.id;
+            if (entryId) {
+                this._getV7Player().reset();
+                this._getV7Player().loadMedia({entryId: entryId});
+            }
+        }
+    },
+
+    getCurrentTime: function() {
+        if (this._getV2Player()) {
+            return this._getV2Player().evaluate('{video.player.currentTime}');
+        } else if (this._getV7Player()) {
+            return this._getV7Player().currentTime;
+        } else {
+            jsLog('kms_playerHelper::getCurrentTime: no player detected');
+            return undefined;
+        }
+    },
+
+    setCurrentTime: function(time) {
+        if (this._getV2Player()) {
+            this._getV2Player().sendNotification('doSeek', time);
+        } else if (this._getV7Player()) {
+            this._getV7Player().currentTime = time;
+        }
+    },
+
+    setPersistentSessionId: function(value) {
+        if (this._getV2Player()) {
+            this._getV2Player().setKDPAttribute('kAnalony', 'persistentSessionId', value);
+        } else if (this._getV7Player()) {
+            this._getV7Player().configure({plugins: {kava: {persistentSessionId: value}}});
+        }
+    },
+    // endregion
+
+    // region Utils - copy-paste from V2 player code
+    seconds2Measurements: function(sec) {
+        var tm = {};
+        tm.days = Math.floor(sec / (3600 * 24));
+        tm.hours = Math.floor(Math.round(sec) / 3600);
+        tm.minutes = Math.floor((Math.round(sec) / 60) % 60);
+        tm.seconds = Math.round(sec) % 60;
+        return tm;
+    },
+    seconds2npt: function(sec, show_ms) {
+        var tm = this.seconds2Measurements(sec);
+        if (show_ms) {
+            tm.seconds = Math.round(tm.seconds * 1000) / 1000;
+        } else {
+            tm.seconds = Math.round(tm.seconds);
+        }
+        if (tm.seconds < 10) {
+            tm.seconds = '0' + tm.seconds;
+        }
+        if (tm.hours == 0) {
+            hoursStr = '';
+        } else {
+            if (tm.minutes < 10)
+                tm.minutes = '0' + tm.minutes;
+            hoursStr = tm.hours + ":";
+        }
+        return hoursStr + tm.minutes + ":" + tm.seconds;
+    },
+    npt2seconds: function(nptString) {
+        if (!nptString) {
+            return 0;
+        }
+        nptString = nptString.replace(/npt:|s/g, '');
+        var hour = 0;
+        var min = 0;
+        var sec = 0;
+        var times = nptString.split(':');
+        if (times.length == 3) {
+            sec = times[2];
+            min = times[1];
+            hour = times[0];
+        } else if (times.length == 2) {
+            sec = times[1];
+            min = times[0];
+        } else {
+            sec = times[0];
+        }
+        sec = sec.replace(/,\s?/, '.');
+        return parseInt(hour * 3600) + parseInt(min * 60) + parseFloat(sec);
+    },
+    // endregion
+    // endregion
+};
+
+function openDropDownSubMenu(subMenu){
+    subMenu.children('ul.dropdown-menu').css('display','block');
+}
+
+function closeDropDownSubMenu(subMenu){
+    subMenu.children('ul.dropdown-menu').css('display','none');
+}
+
+function resetCarousel(carousel) {
+    var car;
+    if (typeof carousel !== 'undefined') {
+        car = $('#' + carousel);
+    }
+    else if (typeof mainCarousel !== 'undefined') {
+        car = mainCarousel;
+    }
+    car.carousel(0).carousel({'interval': false});
+
+    // set the carousel item active class again
+    car.find('.carousel-nav a.active').each(function() {
+        $(this).removeClass('active');
+    });
+    car.find('.carousel-nav a[data-to="1"]').addClass('active');
+
+    // use the inner carousel active class - for nested carousels
+    car.find('.carousel .item.innerActive').addClass('active');
+    car.find('.carousel .item.innerActive').removeClass('innerActive');
+
+    $().kmsGalleryRefresher('slidRefresh');
+}
+
+function carouselSearchPage() {
+    if (typeof mainCarousel !== 'undefined') {
+
+        // keep the inner carousel active class - for nested carousels
+        mainCarousel.find('.carousel .item.active').addClass('innerActive');
+
+        $('#channelTabs li:first a').tab('show');
+
+        var items = $('div.mainCarousel  div.carousel-inner  div.item'); // for the outer carousel only items!
+        var count = items.length;
+        var searchItem = $('#searchPage').index();
+        if (searchItem != false) {
+            mainCarousel.carousel(searchItem);//.carousel({'interval': false});
+        }
+        else {
+            mainCarousel.carousel(count - 1);//.carousel({'interval': false});
+        }
+    }
+}
+
+//receives a non mandatory param to indicate the last selected tab
+function resetTabs(activeIndex) {
+    if(!activeIndex || isNaN(activeIndex)){
+        $('.nav-pills:first li:first a').tab('show');
+    }else{
+        $('.nav-pills:first li:nth-child(' + activeIndex + ') a').tab('show');
+    }
+}
+
+function kmsDisable(elem){
+    $(elem).each(function() {
+        $(this).addClass('disabled');
+        $(this).prop("disabled", true);
+        $(this).on('click', function(e) {
+            if ($(this).hasClass('disabled')) {
+                e.preventDefault();
+                return false;
+            }
+        });
+    });
+}
+
+function kmsEnable(elem){
+    $(elem).each(function() {
+        if ($(this).hasClass('disabled')) {
+            $(this).prop("disabled", false);
+            return  $(this).removeClass('disabled');
+        }
+    });
+}
+/* super-spinner, allows starting and ending the loader (spinner) manually, overriding the regular one's behavior.
+    can be used to show a single loader for multiple processes, for example. */
+var uberSpinOn = false;
+function doUberAjaxSpin() {
+    doAjaxSpin();
+    uberSpinOn = true;
+}
+function doUberAjaxUnspin() {
+    uberSpinOn = false;
+    doAjaxUnspin();
+}
+
+/* global ajax loader */
+function doAjaxSpin() {
+    if (uberSpinOn) {
+        return;
+    }
+    if (unspinTimeout) clearTimeout(unspinTimeout);
+    var stickyClass = '';
+    var header = $('#header');
+    if (header !== undefined) {
+        if (header.height() < $(this).scrollTop()){
+            stickyClass = "sticky";
+        }
+    }
+    $('#loaderWrap').children('#loaderBkgrd').remove();
+    $('#loaderWrap').children('#loader').remove();
+    $('#loaderWrap').prepend('<div id="loaderBkgrd"></div><div id="loader"></div>');
+
+    if (Modernizr.csstransitions){
+        setTimeout(function(){
+            $('#loader').css('width', '99%');
+        }, 100);
+    }
+    else{
+        // no css transitions -  requestAnimationFrame
+        var start = null;
+        var element = $('#loader');
+        var spinner = 'global';    
+
+        // stop the loader animation
+        $(document).on('kmsLoaderDone', function(){
+            spinner = null;
+        });
+
+        function step(timestamp){
+            if (!start) start = timestamp;
+            var progress = timestamp - start;
+            var elemWidth = Math.min(progress/200, 100);
+            element.css('width', elemWidth + "%");
+            if (progress < 20000 && elemWidth < 100 && spinner != null) {
+                window.requestAnimationFrame(step);
+            }
+            else{
+                element.css('width', "100%");
+            }
+        }
+
+        window.requestAnimationFrame(step);
+    }
+}
+
+var unspinTimeout;
+
+/* stop the ajax loader */
+function doAjaxUnspin() {
+    if (uberSpinOn) {
+        return;
+    }
+  //  spinner = null;
+    $.event.trigger('kmsLoaderDone');
+
+    $('#loader').css({'transition-duration': '0.4s', 'width' : '100%'});
+    if (unspinTimeout) clearTimeout(unspinTimeout);
+    unspinTimeout = setTimeout(function(){
+        $('#loaderBkgrd').css('height', '0px');
+        $('#loader').css('height', '0px');
+    }, 400);
+}
+
+/* element loader */
+KmsElementSpinner = function(element){
+    this.element = element;
+    this.loader = '<div class="elementLoader"><div class="message">' + translate('Loading') +'&hellip;</div></div>';
+
+    this.start = function(){
+        var target = $(element);
+        if (target.length > 0) {
+            if (target.prop('tagName') == 'TABLE') {
+                target.after(this.loader);
+            }
+            else{
+                target.append(this.loader);
+            }
+
+            if (!Modernizr.cssanimations){
+                // start the loader animation
+                $('.elementLoader .message', target).kmsBlinkAnimation();
+            }
+        }
+    };
+
+    this.stop = function(){
+        var target = $(element);
+        if (target.length > 0) {
+
+            if (!Modernizr.cssanimations){
+                // stop the loader animation
+                $('.elementLoader .message', target).kmsBlinkAnimation('stop');
+            }
+
+            if (target.prop('tagName') == 'TABLE') {
+                target.after(this.loader);
+                $(element + ' + .elementLoader').remove();
+            }
+            else{
+                $('.elementLoader', target).remove();
+            }
+        }
+    };
+}
+
+
+function elementSpin(element, spinnerSize) {
+    var spinner = new KmsElementSpinner(element);
+    spinner.start();
+    return spinner;
+}
+
+
+/*
+ *wrapper for kplayer Z index notification
+ */
+kmsPlayerZindex = function (value) {
+    var $kplayer = $('#kplayer');
+    if ($kplayer.length && typeof value == 'number' && typeof $kplayer[0].sendNotification ==='function') {
+        $kplayer[0].sendNotification('setPlayerZIndex', {'data': value});
+    }
+}
+
+function setWysiwyg($wysihtml5CdnUrl) {
+    if (typeof $().wysihtml5 != 'undefined') {
+        $('.wysiwyg').each(function() {
+            var wysiwygObj = $(this).wysihtml5({
+                "font-styles": false, //Font styling, e.g. h1, h2, etc. Default true
+                "emphasis": true, //Italics, bold, etc. Default true - creates <b>, <i>, <u> tags
+                "lists": true, //(Un)ordered lists, e.g. Bullets, Numbers. Default true - creates <ol> <ul> <li> tags
+                "html": false, //Button which allows you to edit the generated HTML. Default false
+                "link": true, //Button to insert a link. Default true - creates <a> tag
+                "image": true, //Button to insert an image. Default true, - creates <img> tag
+                'stylesheets': $wysihtml5CdnUrl, //cdn url of the stylesheet
+                "color": true, //Button to change color of font - creates <span> tag
+                "locale": "current_kms_locale"
+            }).removeClass('wysiwyg').addClass('wysiwyg-Active');
+            $('a[data-wysihtml5-command="bold"]').parent().attr({
+                "aria-label": translate('Text Style'),
+                "role": "group" 
+            });
+            $('a[data-wysihtml5-command="insertUnorderedList"]').parent().attr({
+                "aria-label": translate('Text Alignment'),
+                "role": "group" 
+            });
+            $('a[data-wysihtml5-command]').kmsTooltip({placement: 'top'});
+            $('a[data-wysihtml5-command="insertUnorderedList"]').attr({
+                "aria-label": translate('Insert Unordered List'),
+            });
+            $('a[data-wysihtml5-command="insertOrderedList"]').attr({
+                "aria-label": translate('Insert Ordered List'),
+            });
+            $('a[data-wysihtml5-command="Outdent"]').attr({
+                "aria-label": translate('Outdent'),
+            });
+            $('a[data-wysihtml5-command="Indent"]').attr({
+                "aria-label": translate('Indent'),
+            });
+            $('a[data-wysihtml5-command="createLink"]').attr({
+                "aria-label": translate('Insert Link'),
+                "role": "button"
+            });
+            $('a[data-wysihtml5-command="insertImage"]').attr({
+                "aria-label": translate('Insert Image'),
+                "role": "button"
+            });
+
+            $('.bootstrap-wysihtml5-insert-link-modal').attr('role', 'dialog');
+            $('.bootstrap-wysihtml5-insert-image-modal').attr('role', 'dialog');
+            if ($(this).attr('required') === 'required') { // for required descriptions
+                $(this).removeAttr('required');
+                var wysihtml5Editor = $(this).data('wysihtml5');
+                $(this).parents('form:first').on('submit', function() {
+                    checkWysihtml5LengthAndValidation(wysihtml5Editor, wysiwygObj)
+                })
+                window.editor.on('blur', function() {
+                    checkWysihtml5LengthAndValidation(wysihtml5Editor, wysiwygObj);
+                });
+            }
+            var toolbar = $(this).siblings('ul.wysihtml5-toolbar');
+            var textArea = $(this).siblings('iframe.wysihtml5-sandbox');
+            var nameField = $('input#Category-name, input#Entry-name');
+
+            var $dialogBody = $('<table>', {
+                class: 'table table-borderless keyboard-shortcuts',
+                html: `
+                  <tbody>
+                    <tr>
+                      <td><strong>ALT+0</strong></td>
+                      <td>${translate("Go to the editor's toolbar")}</td>
+                    </tr>
+                    <tr>
+                      <td><strong>ESC</strong></td>
+                      <td>${translate("Close a menu or dialog. Also returns you to the editor area")}</td>
+                    </tr>
+                  </tbody>
+                `
+              });
+            var shortcutsInfoButton = $('<button>')
+            .text(translate('View keyboard shortcuts'))
+            .addClass('btn btn-link')
+            .css('display', 'none')
+            .on('click', function() {
+                var dialog = bootbox.dialog($dialogBody, [], {
+                    'header': translate('Keyboard Shortcuts'),
+                    'headerCloseButton': true,
+                    'classes': 'newChannelModal',
+                    'onEscape': function() {
+                        shortcutsInfoButton.css('display', 'inline-block');
+                        shortcutsInfoButton.focus();
+                    }
+                });
+        
+                dialog.on('hidden.bs.modal', function() {
+                    shortcutsInfoButton.css('display', 'inline-block');
+                    setTimeout(function() {
+                        shortcutsInfoButton.focus();
+                    }, 0);
+                });
+            });
+            toolbar.before(shortcutsInfoButton);
+            nameField.on("keydown", function(event) {
+                if (event.key === "Tab") {
+                    event.preventDefault(); 
+                    shortcutsInfoButton.css('display', 'inline-block'); 
+                    shortcutsInfoButton.focus();
+                }
+            });
+            textArea.contents().find('body').on("keydown", function(event) {
+                if (event.key === "Tab" && event.shiftKey) {
+                    event.preventDefault(); 
+                    shortcutsInfoButton.css('display', 'inline-block'); 
+                    shortcutsInfoButton.focus();
+                }
+            });
+            shortcutsInfoButton.on('blur', function() {
+                $(this).css('display', 'none');
+            });
+            if ($(this).attr('aria-label')) {
+                var ariaLabel = $(this).attr('aria-label');
+                var toolbarParent = toolbar.parent();
+                $(this).removeAttr('aria-label');
+                toolbarParent.attr('aria-label', ariaLabel);
+                $(this).siblings('iframe.wysihtml5-sandbox').removeAttr('title');
+            }
+            toolbar.find('a, button').attr('tabindex', '-1');
+            textArea.contents().find('body').on("keydown", function(event) {
+                if (event.altKey && event.key === "0") {
+                    event.preventDefault();
+                    console.log('Alt + 0 pressed');
+                    toolbar.find('a, button').attr('tabindex', '0');
+                    toolbar.find('a, button').first().focus();
+                }
+            });
+            toolbar.find('a, button').on("blur", function() {
+                $(this).attr('tabindex', '-1');
+            });
+            textArea.attr('title', translate('You are in the Description text editor. Press Alt + 0 to activate the toolbar.'));
+            function checkWysihtml5LengthAndValidation(wysihtml5Editor, wysiwygObj) {
+                if (wysihtml5Editor.editor.textareaElement.value.length == 0) {
+                    $(wysiwygObj).siblings('span.help-inline').css('color', 'red').show();
+                    $(wysihtml5Editor.editor.composer.iframe).css('border-color', 'red');
+                    return false;
+                }
+                else {
+                    $(wysiwygObj).siblings('span.help-inline').hide()
+                    $(wysihtml5Editor.editor.composer.iframe).css('border-color', '');
+                    return true;
+                }
+            }
+        });
+        $(document).off('shown.bs.modal.wysihtml5').on('shown.bs.modal.wysihtml5', '.bootstrap-wysihtml5-insert-link-modal, .bootstrap-wysihtml5-insert-image-modal', function () {
+            var $modal = $(this);
+            $modal.find('a.close, a.btn, button, input, select, textarea').attr('tabindex', '0');
+            var $focusable = $modal.find(
+                'a[href], area[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])');
+            if ($focusable.length) $focusable.first().focus();
+            $modal.off('keydown.trapFocus').on('keydown.trapFocus', function (e) {
+                if (e.key !== 'Tab') return;
+                var $focusableNow = $modal.find(
+                    'a[href], area[href], input:not([disabled]):not([tabindex="-1"]) ,' +
+                    'select:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]):not([tabindex="-1"]),' +
+                    'button:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])');
+
+                if (!$focusableNow.length) return;
+
+                var $first = $focusableNow.first();
+                var $last = $focusableNow.last();
+
+                if (!e.shiftKey && e.target === $last[0]) {
+                    e.preventDefault();
+                    $first.focus();
+                } else if (e.shiftKey && e.target === $first[0]) {
+                    e.preventDefault();
+                    $last.focus();
+                }
+            });
+
+            $(document).off('focusin.trapModal').on('focusin.trapModal', function (e) {
+                if (!$modal.is(':visible')) return;
+                if (!$modal[0].contains(e.target)) {
+                    e.stopPropagation();
+                    $focusable = $modal.find(
+                        'a[href], area[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])');
+                    if ($focusable.length) $focusable.first().focus();
+                }
+            });
+        });
+    }
+    $('a[data-wysihtml5-command="bold"], a[data-wysihtml5-command="italic"], a[data-wysihtml5-command="underline"]').on('click', function() {
+        var $this = $(this);
+        var isPressed = $this.attr('aria-pressed') === 'false';
+        $this.attr('aria-pressed', !isPressed);
+        if (!isPressed) {
+            $this.addClass('toolbarButtonsNotPressed').removeClass('toolbarButtonsPressed');
+        } else {
+            $this.addClass('toolbarButtonsPressed btn').removeClass('toolbarButtonsNotPressed a.btn:hover active');
+        }
+               
+    });
+
+
+}
+
+/**
+ *  jquery plugins for kms events
+ */
+
+(function($) {
+
+    /**
+     *wrapper for sidr
+     */
+    $.fn.kmsSidr = function(options) {
+        if (typeof $.sidr == 'function') {
+            $(this).sidr(options);
+
+            var $sidr = $('#sidr');
+            var $html = $('html');
+            $sidr.addClass('navbar');
+            $sidr.children('.sidr-inner').addClass('navbar-inner').removeClass('sidr-inner');
+            // Cancel horizontal scroll while tabbing when sidebar is open
+            $(options.body).on('focusin', function (event) {
+                if ($sidr.is(':visible')) {
+                    $html.scrollLeft(0);
+                }
+            })
+        }
+        return this;
+    };
+
+    /**
+     * check toggles actions in table lists
+     */
+    $.fn.kmsToggleBatchActions = function() {
+        var batchBtns = $(this);
+        var checkState = function() {
+            if ($('td.checkboxTd input[type="checkbox"]').filter(':checked').filter(':not("[disabled]")').length > 0)
+                return batchBtns.children('a,button').removeClass('disabled');
+            else
+                return batchBtns.children('a,button').addClass('disabled');
+        };
+        $('body').on('change', 'td.checkboxTd input[type="checkbox"]', batchBtns, checkState);
+        $('input.checkAllChecbox').on('allChange', checkState);
+        return this;
+    };
+
+    $.fn.showSearch = function(patternSearch) {
+        $(this).on('click',function(e) {
+            e.preventDefault();
+            $(this).parents('div').find(patternSearch).focus();
+        });
+    };
+
+
+    /**
+     * The method adds a user suggestion auto complete text box.
+     * @param filterSelf - by default current user will be filtered from the suggestion list, unless false is value is given.
+     * @param filterByRoles - if filteredByRoles is supplied, will filter out users that do not poses one of the roles in the given list
+     * @param filterByUserType - if the group member enabled - the parameter will pass to user suggestion
+     * @param filterNonInstance - if true, will find users from all partner instances.
+     * @returns {*} bootstrap typeahead element(s)
+     */
+    $.fn.addUserSuggestionElement = function(filterSelf, filterByRoles, filterByUserType, filterNonInstance) {
+
+        if (filterSelf === null) {
+            filterSelf = true;
+        }
+
+        var filterQuery = '?filterSelf=' + filterSelf;
+        if (filterByRoles) {
+            filterQuery += '&allowedUserRoles=' + filterByRoles.join();
+        }
+        if(filterByUserType){
+            filterQuery += '&filterByUserType=true';
+        }
+        if(filterNonInstance){
+            filterQuery += '&filterNonInstance=true';
+        }
+
+        return $(this).typeahead({
+            name: 'users',
+            template: '<p>{{label}}</p>',
+            engine: Hogan,
+            limit: 10,
+            remote: window.baseUrl + '/user/usersuggestions/term/%QUERY/format=ajax' + filterQuery
+        });
+    };
+
+    /**
+     * selects text in element while allowing partial select
+     */
+    $.fn.kmsSelectText = function() {
+        var $this = $(this);
+        $this.kmsTooltip({'title': translate('Copy link to share'), placement: 'top'});
+        if ($this.is(':visible') === false) {
+            $('body').one('slid', function() {
+                if ($this.is(':visible')) {
+                    $this.focus();
+                }
+            });
+        }
+        else {
+            $this.focus();
+        }
+        $this.focus(function(e) {
+            e.target.select();
+            $(e.target).one('mouseup', function(e) {
+                e.preventDefault();
+            });
+        });
+        return this;
+    };
+
+    /**
+     *  makes a click refresh the gallery when the shown/slid event was triggered.
+     */
+    $.fn.kmsGalleryRefresher = function(action) {
+        if (typeof $().isotope != 'undefined') {
+            if (typeof action != 'undefined') {
+                if (action == 'force')
+                    $('.isotope').isotope('reLayout');
+                else if (action == 'slidRefresh') {
+                    $('.carousel').on('slid', function() {
+                        $('.isotope').isotope('reLayout');
+                    });
+                }
+            }
+            else {
+                $(this).click(function() {
+                    $('body').on('shown slid', function() {
+                        $('.isotope').isotope('reLayout');
+                    });
+                });
+            }
+        }
+        return this;
+    };
+
+    /**
+     *  mark/unmark the link as disabled - this is used for toggling
+     */
+    $.fn.kmsDisabled = function(action) {
+        return this.each(function() {
+            if ($(this).hasClass('disabled')) {
+                return  $(this).removeClass('disabled');
+            }
+            else {
+                $(this).addClass('disabled');
+                $(this).on('click', function(e) {
+                    if ($(this).hasClass('disabled')) {
+                        e.preventDefault();
+                        return false;
+                    }
+                });
+            }
+        });
+    };
+
+    /*
+     this is used when initializing a disabled element
+     */
+    $.fn.kmsInitDisable = function (action) {
+        $(this).on('click', function(e) {
+            if ($(this).hasClass('disabled')) {
+                e.preventDefault();
+                return false;
+            }
+        });
+    }
+    /**
+     *  add a pseudo anchor behaviour which is dependent on view mode (desktop/tablet/phone)
+     */
+    $.fn.kmsMQHref = function(viewMode) {
+        var $this = $(this);
+        var psedu = $('<i/>').insertAfter($this).addClass('visible-' + viewMode);
+        if ($this.attr('data-href')) {
+            $this.click(function() {
+                if (psedu.is(':visible')) {
+                    window.location = $(this).attr('data-href');
+                }
+            });
+        }
+        return this;
+    };
+    /**
+     *  mark the table as having checkAll functionality
+     */
+    $.fn.kmsCheckAllTable = function() {
+        this._kmsBulkData = '';
+        var table = $('input.checkAllChecbox', this).parents('table');
+
+        // check all
+        $('input.checkAllChecbox', this).on('click', function() {
+            table.find('td.checkboxTd input').not('[disabled="disabled"]').prop('checked', $(this).prop('checked'));
+            $(this).trigger('allChange');
+        });
+        //mark inputs as handeled and  keep bulk data
+        var $inputs = table.find('input[type="checkbox"]').not('[dataBulkEnabled]').not('[disabled="disabled"]');
+        table.kmsCheckAllTable.bindFunction($inputs);
+
+        return this;
+    };
+    $.fn.kmsCheckAllTable.bindFunction = function($inputs) {
+        $inputs.each(function() {
+            $(this).attr('dataBulkEnabled', true);
+            $(this).on('click', $().kmsCheckAllTable.clickFunction);
+        });
+    };
+    $.fn.kmsCheckAllTable.clickFunction = function() {
+        var items = $('.checkboxTd input:checked').not('[disabled="disabled"]');
+        var ar = [];
+        items.each(function(index) {
+            if($(this).attr('id')){
+                ar.push($(this).attr('id'));
+            }
+        });
+        $().kmsCheckAllTable.bulkDataClear();
+        $().kmsCheckAllTable.bulkData(ar.join(','));
+
+    };
+
+    $.fn.kmsCheckAllTable.bulkData = function(data) {
+        if (data) {
+            this._kmsBulkData = data;
+        }
+
+        if (typeof this._kmsBulkData == 'undefined') {
+            this._kmsBulkData = '';
+        }
+        return this._kmsBulkData;
+    };
+
+    $.fn.kmsCheckAllTable.bulkDataClear = function() {
+        this._kmsBulkData = '';
+    };
+
+    /**
+     *  Gallery grid - wraps isotope
+     */
+    $.fn.kmsIsotope = function(options, element, callback) {
+        var gallery = $(this);
+        if (gallery.is('ul') && typeof $().isotope !== 'undefined') {
+            if (options !== undefined) {
+                if (options === 'appended') {
+                    // appended - get the new elements if not provided
+                    element = getNewElements(element);
+                }
+                else if (options !== 'reLayout') {
+                    // extend the options
+                    options = $.extend({}, $.fn.kmsIsotope.defaults, options);
+                }
+                if (options === 'reLayout') {
+                    return gallery.isotope().isotope(options);
+                }
+                return gallery.isotope().isotope(options, element, callback);
+            }
+            else {
+                // default - create new element
+                if (!($(this).hasClass('isotope'))) {
+                    var spinner = elementSpin(gallery.parent());
+                    if (typeof spinner != 'undefined')
+                        spinner.stop();
+                    gallery.isotope($.fn.kmsIsotope.defaults);
+                }
+                return this;
+            }
+        }
+        return this;
+
+        function getNewElements(element) {
+            if (typeof element == 'undefined') {
+                element = $("li.galleryItem:not(.isotope-item)");
+            }
+            return element;
+        }
+
+    };
+    // kmsIsotope Plugin defaults
+    $.fn.kmsIsotope.defaults = {
+        itemSelector: '#gallery li',
+        layoutMode: 'fitRows'
+    };
+
+    /**
+     *  activate the accordion
+     */
+    $.fn.kmsAccordion = function() {
+        this.on('show hidden', function(e) {
+            if ($(e.target).hasClass('collapse')) {
+                //because of a firefox bug of double show events
+                var trigger = $(e.target).siblings().find('.accordion-toggle i');
+                var accordionToggle = $(e.currentTarget).find('.accordion-toggle');
+                var entryDescription = $(this).children('p');
+                if (e.type === 'show') {
+                    trigger.removeClass('icon-plus-sign').addClass('icon-minus-sign');
+                    accordionToggle.attr("aria-expanded", "true");
+                    entryDescription.css('display', 'none');
+                }
+                else {
+                    trigger.removeClass('icon-minus-sign').addClass('icon-plus-sign');
+                    entryDescription.css('display', 'block');
+                    accordionToggle.attr("aria-expanded", "false");
+                }
+
+                if ($('ul#gallery.thumbnails').length > 0) { // for gallery pages (channel etc)
+                    var textChildHeight = $(e.target).find('div.user_wrapper').actual('height');
+                    var parentLI = $(this).parents('li.galleryItem');
+                    if (e.type == 'hidden') { //hide
+                        parentLI.find('.accordion-inner').css('display', 'none');
+                        if ($("html[class~='ie8'],[class~='ie9']").length > 0) {
+                            parentLI.css('height', '');
+                            setTimeout(function() {
+                                $('ul#gallery').kmsIsotope('reLayout');
+                            }, 200);
+                        }
+                        else {
+                            setTimeout(function () {
+                                parentLI.css('height', '');
+                                $('ul#gallery').kmsIsotope('reLayout');
+                            }, 150);
+                        }
+                    }
+                    else if (e.type === 'show') { //show
+                        var baseHeight = $('.thumbnail', parentLI).height();
+                        if ($(e.target).parents('#galleryGrid.short').length) {
+                            baseHeight = 50;
+                        }
+                        parentLI.find('.accordion-inner').css('display', 'block');
+                        var fullheight = baseHeight + textChildHeight + $(e.target).find('div.accordion-inner').actual('height') + 10;
+                        parentLI.css('height', fullheight);
+                        $('ul#gallery').kmsIsotope('reLayout');
+                    }
+                }
+                else if ($('table.mymediaTable').length > 0) { // for mymedia pages
+                    var parentContainer = $(this).parents('div.fullsize');
+                    if (e.type === 'hidden') {
+                        parentContainer.css('height', '');
+                    }
+                    if ($(e.target).hasClass('contentLoaded')) {
+                        if (e.type !== 'hidden') {
+                            var childheight = 0;
+                            $(e.target).children().each(function() {
+                                childheight += $(this).actual("height");
+                            });
+                            var parentHeight = parentContainer.actual("height");
+                            if (childheight > (parentHeight - 52)) { // the set amount of px for title and stats
+                                var fullheight = childheight + parentHeight;
+                                parentContainer.css('height', fullheight);
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        //adding to accordion toggle aria-explanded = false as default
+        $(this).find(".accordion-toggle").attr("aria-expanded", "false");
+        return this;
+    };
+
+
+    /**
+     *  reset the main carousel
+     */
+    $.fn.kmsMainCarouselReset = function(carousel) {
+        this.on('click', function(event) {
+            resetCarousel(carousel);
+        });
+        return this;
+    };
+
+    /**
+     *  reset the tabs
+     */
+    $.fn.kmsMainTabsReset = function() {
+        this.on('click', function(event) {
+            resetTabs();
+        });
+        return this;
+    };
+
+    /**
+     *  send analytics
+     */
+    var sendAnalytics = function(analyticsData) {
+        if (!analyticsData || !analyticsData.action) {
+            return;
+        }
+        sendButtonClickAnalytics(analyticsData.action, analyticsData.value, analyticsData.type);
+    };
+
+    /**
+     *  Perform a live search (for any string length)
+     */
+    $.fn.kmsSearchForm = function(analyticsData) {
+        var that = this;
+        var charsToReplaceRegex = /\/|\\|%2F/g; // remove these chars: /, \ and %2F from the search in order to prevent 404 errors
+        var reset = ($(this).attr('data-reset-carousel') == 'true' || $(this).attr('data-reset-carousel') == '1');
+        var submit = ($(this).attr('data-submit-on-clear') == 'true' || $(this).attr('data-submit-on-clear') == '1');
+        var instantSearch = window.kmsInstantSearch;
+
+        if(instantSearch) {
+            this.on('keyup.kmsSearchForm', 'input.kmsSearch', function (event) {
+                if (event.keyCode === 9 || event.keyCode === 16) {
+                    return false;
+                }
+
+                handleSearch(this);
+            });
+        }
+
+        // enter pressed
+        this.on('keydown.kmsSearchForm', 'input.kmsSearch', function(event) {
+            if (event.keyCode == 13){
+                sendAnalytics(analyticsData);
+                handleSearch(this);
+
+                // prevent the default form submission
+                event.preventDefault();
+                return false;
+            }
+        });
+
+        // search icon
+        this.on('click.kmsSearchForm', '#search-icon', function(event) {
+            var element = $(this).next('input.kmsSearch');
+            sendAnalytics(analyticsData);
+            handleSearch(element[0]);
+        });
+
+        // clear icon
+        this.on('click.kmsSearchForm', '.clear-icon', function() {
+            // clear the search field
+            $(this).parents('div.input-append').find('input').val('');
+            $(this).addClass('hidden');
+            resetForm($(this));
+        });
+
+        function handleSearch(element){
+            var len = $(element).val().length;
+            if (len > 0) {
+                performSearch(element);
+            }
+        }
+
+        function performSearch(element){
+            if ($('div#searchPage.active').length == false) { //check if wer're already on the search page
+                $('.carousel-nav a.active').each(function() { // makes the carousel nav buttons unpressed
+                    $(element).removeClass('active');
+                });
+                if (reset == true) {
+                    resetTabs();
+                    carouselSearchPage(); // finds the searchpage
+                }
+            }
+            $('#searchTerm').text($(element).val().replace(charsToReplaceRegex,'')); //updates the title for the search
+            $(element).parents('div.input-append').find('.clear-icon').removeClass('hidden'); // adds the clear icon
+
+            var _this = element;
+            _this.value = _this.value.replace(charsToReplaceRegex,'');
+            _this.value = addslashes(_this.value);
+
+            if(instantSearch) {
+                clearTimeout($(this).data('searchTimeout'));
+                $(this).data('searchTimeout', setTimeout(function() {
+                    kmsSendAjaxForm($(_this).parents('form').first());
+                }, 800));
+            }
+            else {
+                kmsSendAjaxForm($(_this).parents('form').first());
+            }
+        }
+
+        function addslashes(str){
+            return  (str + '').replace(/[\\"']/g, '\\$&').replace(/\u0000/g, '\\0');
+        }
+
+        // reset the search form
+        function resetForm(elem) {
+            //check if the form element has data-active-tab attribute for reset tabs to the previously selected
+            var formElement = elem.parents('form').first();
+            var activeIndex = formElement.attr('data-active-tab');
+
+            // reset the search keyword if its in the form action
+            var formAction = formElement.attr('action');
+            formAction = formAction.replace(/(keyword\/\w+\/?)/,"");
+
+            formElement.attr('action', formAction);
+
+            // reset the main carousel if necessary
+            if (reset === true) {
+                resetTabs(activeIndex);
+                resetCarousel();
+                elem.kmsGalleryRefresher('force');
+            }
+            // submit the form if necessary
+            if (submit === true) {
+                formElement.submit();
+            }
+        }
+
+        return this;
+    };
+
+    $.fn.kmsDatepicker = function(opt) {
+        var options = {
+            autoclose: true,
+            todayHighlight: true,
+            weekStart: GLOBAL_KMS.helpers.weekStartDay
+        };
+        $.extend(options, opt);
+        $(this).datepicker(options);
+        this.each(function(index, elem) {
+            const dateFormat = $(elem).attr("data-date-format");
+            const $input = $(elem).find('input');
+            let inputId = $input.attr("id");
+            let inputLabel = $input.attr("aria-label");
+            const datePickerSpan = $('<span>')
+                .text(translate("Add a date for %1 input, the format is %2", [inputLabel, dateFormat]))
+                .addClass("screenreader-only")
+                .attr("id", `${inputId}-sr`);
+            $input.attr("aria-describedby", `${inputId}-sr`);
+            $(elem).append(datePickerSpan);
+        });
+    
+        return this;
+    };
+
+    $.fn.kmsHighlight = function(term) {
+
+        if (term.length > 1) {
+            this.each(function() {
+                highlight(this, term, 'searchTerm');
+            });
+        }
+
+        function highlight(elem, str, className) {
+            //stripHTMLtags that are the <span> from the prev search hightlight,
+            //so each search will do it on clean html without the last highlight
+            elem.innerHTML = elem.innerHTML.replace(/(<([^>]+)>)/ig,"");
+            var regex = new RegExp(escapeRegExp(str), "gi");
+            elem.innerHTML = elem.innerHTML.replace(regex, function(matched) {
+                return "<span class=\"" + className + "\">" + matched + "</span>";
+            });
+        }
+
+        function escapeRegExp(string) {
+            return string.replace(/([.*+?^=!:${}()|\[\]\/\\])/g, "\\$1");
+        }
+
+        return this;
+    };
+
+    /**
+     *  tags
+     */
+    $.fn.kmsTags = function(options) {
+
+        var searchControllerUrl = $('#loadTagsUrl').val();
+
+        if (typeof ($().select2) != 'undefined' && $('html').hasClass('ie7') !== true) {
+
+            var settings = $.extend({
+                tags: true,
+                tokenSeparators: [",", ";"],
+                multiple: true,
+                minimumInputLength: 3,
+                createSearchChoice: function (term) {
+                    return {
+                        id: $.trim(term),
+                        text: $.trim(term) + ' (' + translate('new tag') +')'
+                    };
+                },
+                ajax: {
+                    url : searchControllerUrl,
+                    cache: "true",
+                    dataType: 'json',
+                    data: function (term, page) {
+                        return {
+                            q: term
+                        };
+                    },
+                    results: function (data, page) {
+                        return {
+                            results: data
+                        };
+                    }
+                },
+                initSelection: function (element, callback) {
+                    var data = [];
+
+                    function returnTagsTobox(string, separator) {
+                        var val, i, l;
+                        if (string === null || string.length < 1) return [];
+                        val = string.split(separator);
+                        for (i = 0, l = val.length; i < l; i = i + 1) val[i] = $.trim(val[i]);
+                        return val;
+                    }
+                    $(returnTagsTobox(element.val(), ",")).each(function () {
+                        data.push({
+                            id: this,
+                            text: this
+                        });
+                    });
+                    callback(data);
+                }
+
+            }, options);
+
+            this.select2(settings);
+            this.siblings( ".help-block" ).css('margin-right','100px');
+        }
+
+        const modifyAccessibilityAttributes = (liElements, firstRun = false) => {
+            liElements.each(function(index) {
+                $(this).attr('id','tag-' + index).attr('role','option');
+            });
+            
+            // last <li> is a combobox, not an option
+            const comboBox = liElements.last();
+            comboBox.attr('role','none'); 
+
+            // first load, make the combobox accessible
+            if (firstRun) {
+                comboBox.find('input').attr('role','combobox').attr('aria-label',translate("Tags, Editing text - Please enter %1 or more %2", [3, "characters"]));
+            }
+
+            // adding aria-owns on the input if there is at least 1 tag 
+            if (liElements.length > 1) {
+                comboBox.find('input').attr("aria-owns", "tags-list");
+                liElements.parent().attr('role','listbox');
+            // removing aria-owns from the input if there are no tags
+            } else { 
+                comboBox.find('input').removeAttr("aria-owns");
+                liElements.parent().attr('role','none');
+            }
+        }
+
+        // add accessibility roles
+        const select2Container =  this.siblings('.select2');
+        select2Container.find('.select2-choices').attr('id','tags-list');
+
+        // get all <li> elements
+        let liElements = select2Container.find('.select2-choices li');
+        
+        modifyAccessibilityAttributes(liElements, true);
+        
+        this.on("change", (e) => {
+            // update elements list
+            liElements = $(e.target).parent().find(".select2-choices li");
+            modifyAccessibilityAttributes(liElements);
+        });
+
+        // mark active descendant
+        this.on('choice-selected', function (evt) {
+            const focused = select2Container.find('.select2-choices li.select2-search-choice-focus');
+            select2Container.find('.select2-choices').attr('aria-activedescendant', focused.attr('id'));
+        });
+
+        return this;
+    };
+
+    /**
+     * category tree
+     */
+    $.fn.kmsCategoryTree = function (){
+        //sign up for change event for root categories in tree in order to check/uncheck all their nested categories
+        $($($(this).children('ul')).children('li')).each(function(){
+            $(this).change(function(e){
+                $rootCat = $(this).children().children().children('input:checkbox');
+                $($(e.target).parents('li').next('ul').children('li')).each(function(){
+                    var $nestedCat = $(this).children().children().children('input:checkbox');
+                    if ($rootCat.prop('checked') != $nestedCat.prop('checked')){
+                        $nestedCat.click();
+                    }
+                })
+            })
+        });
+
+        //sign up for change event on the nested categories in order to check/uncheck their root category
+        $($($(this).children('ul')).children('ul')).each(function(){
+            $(this).change(function(e){
+                $nestedCatIsChecked = false;
+                $(e.target).closest('ul').children('li').each(function(){
+                    $nestedCat = $(this).children().children().children('input:checkbox');
+                    if (($nestedCat).prop('checked')){
+                        $nestedCatIsChecked = true;
+                        return;
+                    }
+                })
+
+                //find the root cat and check/uncheck it
+                if ($nestedCatIsChecked){
+                    $(this).prev('li').children().children().children('input:checkbox').attr('checked','checked');
+                }
+                else{
+                    $(this).prev('li').children().children().children('input:checkbox').removeAttr('checked');
+                }
+            })
+        });
+    }
+
+    /**
+     *  my media view type
+     */
+    $.fn.kmsViewModeSwitch = function(elm) {
+        $(this).on('click', '.shortView', function() {
+            $(elm).addClass('short');
+            $(elm).removeClass('full').removeClass('tableClass');
+            $('#myMediaCarousel').removeClass('tableClass');
+            globalParameters.setData('view', 'short');
+        });
+        $(this).on('click', '.longView', function() {
+            $(elm).addClass('full');
+            $(elm).removeClass('short').removeClass('tableClass');
+            $('#myMediaCarousel').removeClass('tableClass');
+            globalParameters.setData('view', 'full');
+        });
+        $(this).on('click', '.tableView', function() {
+            $(elm).addClass('tableClass');
+            $(elm).removeClass('full').removeClass('short');
+            $('#myMediaCarousel').addClass('tableClass');
+            globalParameters.setData('view', 'tableClass');
+        });
+        return this;
+    };
+
+    /**
+     *  multiple view type on category/search
+     */
+    $.fn.kmsMultipleViewModeSwitch = function(elm) {
+        $(this).on('click', '.shortView', function() {
+            $(elm).removeClass('full grid tableClass').addClass('short');
+            $('.accordion-body').css('height','0px').removeClass('in').addClass('collapse');
+            $('.accordion-inner').css('display','none');
+            $('li.galleryItem').css('height','');
+            $('i.icon-minus-sign').addClass('icon-plus-sign').removeClass('icon-minus-sign');
+            $('a.accordion-toggle').addClass('collapsed');
+            $('#galleryHolder').removeClass('tableClass');
+            $('.thumb_img, .thumb_name_content').attr('aria-hidden', 'false');
+            $('#gallery')
+                .isotope({ layoutMode: 'straightDown' })
+            
+            setTimeout(function() {
+                $('#gallery').isotope('reLayout');
+            }, 150);
+        });
+        $(this).on('click', '.longView', function() {
+            $(elm).removeClass('short grid tableClass').addClass('full');
+            $('.accordion-body').css('height','auto').removeClass('collapse in');
+            $('.accordion-inner').css('display','block');
+            $('li.galleryItem').css('height','');
+            $('i.icon-plus-sign').addClass('icon-minus-sign').removeClass('icon-plus-sign');
+            $('a.accordion-toggle').removeClass('collapsed');
+            $('#galleryHolder').removeClass('tableClass');
+            $('.thumb_img, .thumb_name_content').attr('aria-hidden', 'false');
+            $('#gallery')
+                .isotope({ layoutMode: 'straightDown' })
+                .isotope('reLayout');
+        });
+        $(this).on('click', '.gridView', function() {
+            $(elm).removeClass('full short tableClass').addClass('grid');
+            $('.accordion-body').css('height','').removeClass('in').addClass('collapse');
+            $('.accordion-inner').css('display','');
+            $('li.galleryItem').css('height','');
+            $('i.icon-minus-sign').addClass('icon-plus-sign').removeClass('icon-minus-sign');
+            $('a.accordion-toggle').addClass('collapsed');
+            $('#galleryHolder').removeClass('tableClass');
+            $('.thumb_img, .thumb_name_content').attr('aria-hidden', 'true');
+            $('#gallery')
+                .isotope({ layoutMode: 'fitRows' })
+                .isotope('reLayout');
+        });
+        $(this).on('click', '.tableView', function() {
+            $(elm).removeClass('full short grid').addClass('tableClass');
+            $('#galleryHolder').addClass('tableClass');
+            $('.accordion-body').css('height','0px').removeClass('in').addClass('collapse');
+            $('.accordion-inner').css('display','none');
+            $('li.galleryItem').css('height','');
+            $('i.icon-minus-sign').addClass('icon-plus-sign').removeClass('icon-minus-sign');
+            $('a.accordion-toggle').addClass('collapsed');
+            $('.thumb_img, .thumb_name_content').attr('aria-hidden', 'false');
+            $('#gallery')
+                .isotope({ layoutMode: 'straightDown' })
+                .isotope('reLayout');
+        });
+        return this;
+    };
+
+
+    /**
+     *  kms tooltips. just a wrapper for tooltip.
+     */
+    $.fn.kmsTooltip = function(options) {
+        options = options || {};
+        var $html = $("html");
+        var showMobile = typeof options.showMobile === 'undefined' ? false : options.showMobile;
+        if($html.hasClass('ie7') || $html.hasClass('ie8') || $html.hasClass('ie9')) {return "top";};
+        if (!showMobile && !window.matchMedia("(min-width: 415px)").matches) {
+            return;
+        }
+
+        var settings = $.extend({
+            delay: {show: 300, hide: 0},
+            container: 'body',
+            placement: function(a, element) {
+                if ($(element).attr('data-placement')) {
+                    return $(element).attr('data-placement');
+                }
+                var position = $(element).position();
+                if (position.left > 515) {
+                    return "left";
+                }
+                if (position.left < 515) {
+                    return "right";
+                }
+                if (position.top < 110) {
+                    return "bottom";
+                }
+                return "top";
+            }
+        }, options);
+
+        var result = this.tooltip(settings);
+        result.attr('aria-label', settings.title);
+        return result;
+
+    };
+
+    /**
+     *  helper function to calculate object size in cross browser manner
+     */
+    $.fn.assocArraySize = function(obj) {
+        var size = 0, key;
+        for (key in obj) {
+            if (obj.hasOwnProperty(key))
+                size++;
+        }
+        return size;
+    };
+
+    $.fn.formMultiElement = function() {
+        var $container = $(this);
+        $('.btn', this).on('click', function() {
+            var $inputElement = $container.find('input[type="text"]').last(),
+                $newInput = $inputElement.clone().val('');
+            $inputElement.after($newInput);
+            $newInput.focus();
+        });
+
+        return this;
+    };
+
+    $.fn.expandButtonToggleClass = function(){
+        var $this = $(this);
+        $this.each(function(){
+            if ($(this).is('i')){
+                $(this).on('click', function(){
+                    $(this).toggleClass('icon-plus-sign');
+                    $(this).toggleClass('icon-minus-sign');
+                });
+            }
+            else if ($(this).prev().is('i')){
+                $i = $(this).prev('i');
+                $(this).on('click', function(){
+                    $i.toggleClass('icon-plus-sign');
+                    $i.toggleClass('icon-minus-sign');
+                });
+            }
+        });
+
+        return this;
+    };
+
+    $.fn.kmsCarouselNav = function(){
+        $(this).each(function(){
+            $(this).click(function(q) {
+                var _this = this;
+                if (!$(this).hasClass('disabled')){
+                    q.preventDefault();
+                    $('.carousel-nav a.active').each(function() {
+                        $(this).removeClass('active');
+
+                        if ($(this).attr('role') === 'tab') {
+                            $(this).attr('aria-selected', false);
+                        }
+                    });
+                    $('.js-dropdown-container').find("li").each(function() {
+
+                        // minimized dropdown menu, if clicked, make
+                        // sure not to remove the active class
+                        // from the clicked element.
+
+                        if ( $(this).find("a").data("id") === $(_this).data("id") ) {
+                            $(this).addClass("active");
+                            return;
+                        }
+                        $(this).removeClass('active');
+
+                        if ($(this).attr('role') === 'tab') {
+                            $(this).attr('aria-selected', false).attr('tabindex','-1');
+                        }
+                    });
+                    $(this).addClass('active');
+
+                    if ($(this).attr('role') === 'tab') {
+                        $(this).attr('aria-selected', true);
+                    }
+
+                    var clickedPage = $(this).attr('data-to') - 1;
+                    var carousel;
+                    var car = $(this).parentsUntil(".carousel-nav").parent().attr("data-carusel");
+                    if (typeof car !== 'undefined') {
+                        carousel = $('#' + car).carousel({interval: false});
+                    }
+                    else {
+                        carousel = $('.mainCarousel').carousel({interval: false});
+                    }
+                    carousel.carousel(clickedPage);
+                }
+            });
+        });
+        return this;
+    };
+
+    $.fn.kmsCarouselFocus = function(){
+        $(this).each(function(){
+            $(this).on('slid', function(event){
+                var item = $(event.target).find('.item.active');
+                item.focus();
+                item.find("[autofocus]:first").focus();
+
+                // prevent event propagation for parent carousels
+                event.stopPropagation();
+                return false;
+            });
+        });
+    };
+
+    $.fn.kmsCarouselNavUpdate = function(carouselId, actions){
+
+        // get the carousel
+        var carousel = $(carouselId);
+       
+        // update the carousel actions data-to
+        $.each(actions, function(index, action){
+            var control = $('a#tab-' + action.id);
+            // update only links that control the carousel
+            if (control.attr('data-to') != undefined) {
+                var pane = $('.carousel-inner .item #' + action.dest, carousel);
+                var index = pane.parent().prevAll().length + 1;
+                control.attr('data-to', index).kmsCarouselNav();
+            }
+        });
+
+        return this;
+    };
+
+    // animated ellipsis for loading elements
+    $.fn.kmsEllipsisLoad = function(action) {
+        var that = this;
+
+        if ( action === 'stop') {
+            $(this).find('.elloading').remove();
+        }
+        else {
+            $(this).each(function(){
+                $(this).append('<span class="elloading"><span>.</span><span>.</span><span>.</span></span>');
+            });
+            
+            if (!Modernizr.cssanimations){
+                var start = null;
+
+                function step(timestamp){
+                    if (!start) start = timestamp;
+
+                    $('.elloading span', that).each(function(index){
+                        var opacity = '';
+                        var progress = timestamp - start;
+
+                        progress = Math.max(progress - index * 200, 0);
+
+                        if (progress < 280) {
+                            opacity = Math.min(20 + progress/10*3, 100);
+                        }
+                        if (progress >= 280) {
+                            opacity = Math.max(120 - progress/10 , 20);
+                        }
+                        if (progress > 1400 ) {
+                            start = timestamp;
+                        }
+
+                        $(this).css('opacity', opacity/100);
+                    });
+
+                    // check that the element is on the dom before continuing
+                    if ($('.elloading span', that).length) {
+                        window.requestAnimationFrame(step);
+                    }
+                }
+                window.requestAnimationFrame(step);
+            }
+        }
+        return this;
+    };
+
+    // add blinking animation to an element
+    $.fn.kmsBlinkAnimation = function(action) {
+        var plugin = this;
+        if ( action === 'stop') {
+            $(plugin).data('blinkAnimation',false);
+        }
+        else {
+            var start = null;
+            $(plugin).data('blinkAnimation',true);
+
+            function step (timestamp){
+                if (!start) start = timestamp;
+                var progress = timestamp - start;
+                var opacity = '';
+
+                if (progress < 1000) {
+                    opacity = Math.min(100 - progress/10, 100);
+                }
+                if (progress >= 1000) {
+                    opacity = Math.min(progress/10 - 100, 100);
+                }
+                if (progress > 2000 ) {
+                    start = timestamp;
+                }
+
+                $(plugin).css('opacity', opacity/100);
+
+                if ($(plugin).data('blinkAnimation')) {
+                    window.requestAnimationFrame(step);
+                }
+                else{
+                    $(plugin).css('opacity', 100);
+                }
+            }
+
+            window.requestAnimationFrame(step);
+        }
+        return this;
+    };
+
+    // entry metadata + tabs loading message
+    var KmsEntryMetadataMssage = function(element, options){
+        this.element = element;
+        this.options = options;
+        this.data = {'metadata': null, 'tabs': null};    
+
+        // change messages, and fade out
+        var done = function(){
+            if (!Modernizr.cssanimations){
+                $(element).find('.msg').kmsBlinkAnimation('stop');
+            }
+            $(element).remove();
+        }
+
+        // init the object with the loading mesage
+        this.init = function(){
+            $(element).append('<span class="msg">' + options.msg + '</span>');
+            if (!Modernizr.cssanimations){
+                $(element).find('.msg').kmsBlinkAnimation();
+            }
+        }
+
+        // mark metadata received
+        this.metadataReceived = function(){
+            this.data['metadata'] = true;
+
+            if (this.data['metadata'] && this.data['tabs']) {
+                done();
+            }
+        }
+
+        // mark tabs received
+        this.tabsReceived = function(){
+            this.data['tabs'] = true;
+
+            if (this.data['metadata'] && this.data['tabs']) {
+                done();
+            }
+        }
+    }
+
+    // entry metadata + tabs loading message plugin
+    $.fn.kmsEntryMetadataMssage = function(option){
+        var plugin = this;
+        var data = $(plugin).data('kmsEntryMetadataMssage');
+        var options = $.extend({}, $.fn.kmsEntryMetadataMssage.defaults, typeof option == 'object' && option);
+        var action = typeof option == 'string' ? option : 'init';
+
+        if (!data) $(plugin).data('kmsEntryMetadataMssage', (data = new KmsEntryMetadataMssage(this, options)));
+        data[action]();
+
+        return this;        
+    }
+    $.fn.kmsEntryMetadataMssage.defaults = {
+        msg: '',
+        doneMsg: ''
+    }
+
+    // keyboard interaction for dropdown menus with hover (main menu)
+    $.fn.kmsDropdownKeyboardEvents = function(options){
+        var settings = $.extend({
+            openKey : 40,
+            closeKey : 27,
+            nextKey: 40,
+            prevKey: 38
+        }, options);
+
+        this.on('keydown', function(e){
+            switch (e.which){
+                case settings.openKey:
+                    if ($(this).hasClass('dropdown-toggle')) {
+
+                        if (!$(this).parent('li').hasClass('open')) {
+                            $(this).trigger('mouseover');
+                            e.preventDefault();
+                        }
+                        $(this).find('+ ul.dropdown-menu li:first > a').focus();
+                    }
+                break;
+                case settings.closeKey:
+                case 27:
+                    $(this).trigger('mouseout');
+                    $(this).parent('li').parent('ul').parent('li').parent('ul').parent('li').find('> a').trigger('mouseover');
+                    $(this).parent('li').parent('ul').parent('li').find('> a').focus();
+                break;
+                case settings.nextKey:
+                    $(this).parent('li').find('+ li > a').focus();
+
+                    e.preventDefault();
+                    e.stopPropagation();
+                break;
+                case settings.prevKey:
+                    $(this).parent('li').prev().find('> a').focus();
+
+                    e.preventDefault();
+                    e.stopPropagation();
+                break;
+            }
+        });
+
+        return this;
+    }
+
+    $.fn.kmsTimepicker = function(options) {
+        var settings = $.extend({
+            timeFormat: 'g:i A',
+            step: 15,
+            closeOnWindowScroll: true,
+            className: 'kms-timepicker-ui-wrapper'
+        }, options),
+            $this = $(this);
+
+        $this.timepicker(settings);
+
+        // when focusing the element, save a 'copy' of the last valid time, so that if an incorrect value is inserted, we could use it.
+        $this.on('focus', function(e) {
+            var $targetElement = $(e.currentTarget);
+            $targetElement.data('lastValidTime', $targetElement.val());
+        });
+        $this.on('blur', function(e) {
+           var $targetElement = $(e.currentTarget);
+           if($targetElement.val() === '') {
+               $targetElement.timepicker('setTime', $targetElement.data('lastValidTime'));
+           }
+        });
+        $this.on('timeFormatError', function(e) {
+            var $targetElement = $(e.currentTarget);
+            $targetElement.timepicker('setTime', $targetElement.data('lastValidTime'));
+        });
+
+        // hide the timepicker when trying to input text (i.e. when not navigating up/down using the arrow keys).
+        $this.on('keydown', function(e) {
+            if(e.keyCode !== 40 && e.keyCode !== 38) {
+                $(e.currentTarget).timepicker('hide');
+            }
+        });
+    }
+
+    $.fn.kmsTabGroupSearch = function(options){
+
+        var settings = $.extend({
+            activeTab: null
+        }, options);
+
+        var $this = this;
+        var clear = $('.clear-icon', this.next())
+        var tabs = $this.parents('.tabGroupSearch').siblings();
+
+        this.showAllTabs = function(){
+            // show all tabs
+            tabs.show();
+            // disable the clear icon
+            clear.addClass('disabled');
+        }
+
+        this.hideActiveTab = function(){
+            tabs.filter(function(){
+                return $(this).hasClass('active');
+            }).hide();
+        }
+
+        this.selectTab = function(tab){
+            var activeTab = $(tab).clone();
+            activeTab.removeClass('active');
+            activeTab.find('a').prepend('<i class="icon-ok" aria-hidden="true"></i>').attr('aria-selected', true);
+            activeTab.insertBefore('.tabGroupSearchDivider');
+
+            // hide selected active tab
+            $(tab).hide();
+        }
+
+        // initial active tab selection
+        if (settings.activeTab) {
+            var tab = tabs.filter(function(){
+                return !$(this).hasClass('divider') && $('a',this).attr('data-original-title').toLowerCase() === settings.activeTab.toLowerCase();
+            });
+
+            $this.selectTab(tab[0]);
+        }
+
+        this.on('click',function(e){
+            e.preventDefault();
+            e.stopPropagation();
+        });
+
+        this.on('input', function(){
+            var searchTerm = this.value.toLowerCase();
+
+            if (searchTerm.length === 0) {
+                $this.showAllTabs();
+                $this.hideActiveTab();
+            }
+            else{
+                // get tabs matching the search term
+                var matchingTabs = tabs.filter(function(){
+                    return $(this).hasClass('divider') || $('a',this).attr('data-original-title').toLowerCase().indexOf(searchTerm) !== -1;
+                });
+                // show only matching tabs
+                tabs.hide();
+                matchingTabs.show();
+                $this.hideActiveTab();
+                // enable clear icon
+                clear.removeClass('disabled');
+            }
+        });
+
+        clear.on('click', function(e){
+            // clear input value
+            $this[0].value = '';
+            // show all tabs
+            $this.showAllTabs();
+            $this.hideActiveTab();
+
+            e.preventDefault();
+            e.stopPropagation();
+        });
+
+        tabs.on('click', function(){
+            // clear input value
+            $this[0].value = '';
+            // show all tabs
+            $this.showAllTabs();
+
+            // clean prev active tab selection
+            $('.tabGroupSearchDivider').prev('li').remove();
+
+            // mark the tab as selected
+            $this.selectTab(this);
+        });
+
+        // prevent other plugins messing the selected attr
+        tabs.on('shown', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+        });
+
+        return this;
+    }
+
+}(jQuery));
+// for documentation see docs/js/kms_kWidgetJsLoader
+window.kms_kWidgetJsLoader = {
+    _players: {},
+    _callbacks: [],
+    _loadedPlayer: false,
+    _callcallbacks: function() {
+        try {
+            for (var i in this._callbacks) this._callbacks[i]();
+            this._callbacks = [];
+        } catch (e) {
+            console.error("error loading player: ", {error: e});
+        }
+    },
+    loadedElsewhere: function(playerId, partnerId) {
+        if (typeof(partnerId) == 'undefined' || partnerId == '') partnerId = window.kms_kWidgetJsLoader_partnerId;
+        var id = '_'+partnerId+'_'+playerId;
+        if (typeof(this._players[id]) == 'undefined') this._players[id] = {'status': 'new'};
+        var player = this._players[id];
+        try {
+            player.status = 'loaded';
+            this._callcallbacks();
+            this._loadedPlayer = true;
+        } catch (e) {
+            console.error("error loading player: ", {error: e});
+        }
+    },
+    load: function(playerId, callback, partnerId){
+        try {
+            if (typeof(partnerId) == 'undefined' || partnerId == '') partnerId = window.kms_kWidgetJsLoader_partnerId;
+            var id = '_' + partnerId + '_' + playerId;
+            if (typeof(this._players[id]) == 'undefined') this._players[id] = {'status': 'new'};
+            var player = this._players[id];
+            if (this._loadedPlayer) {
+                // currently, we don't support loading another player js code in the same page
+                player.status = 'loaded';
+                callback();
+            } else if (player.status == 'new') {
+                player.status = 'loading';
+                player.callbacks = [callback];
+                var url = window.kms_kWidgetJsLoader_baseurl;
+                url = url.replace(/\(\(PARTNER_ID\)\)/g, partnerId);
+                url = url.replace(/\(\(PLAYER_ID\)\)/g, playerId);
+                var _this = this;
+                $.getScript(url, function () {
+                    player.status = 'loaded';
+                    for (var k in player.callbacks) player.callbacks[k]();
+                    _this._callcallbacks();
+                    _this._loadedPlayer = true;
+                });
+            } else if (player.status == 'loading') {
+                player.callbacks.push(callback);
+            } else {
+                callback();
+            }
+        } catch (e) {
+            console.error("error loading player", {error: e, partnerId: partnerId, playerId: playerId});
+        }
+    },
+    thumbEmbed: function(playerId, params) {
+        kms_kWidgetJsLoader.load(playerId, function(){
+            try {
+                kWidget.thumbEmbed(params);
+            } catch (e) {
+                console.error("error thumb embedding player: " + playerId, {error: e, params: params});
+            }
+        });
+    },
+    embed: function(playerId, params) {
+        kms_kWidgetJsLoader.load(playerId, function(){
+            try {
+                kWidget.embed(params);
+            } catch (e) {
+                console.error("error embedding player: " + playerId, {error: e, params: params});
+            }
+        });
+    },
+    onkWidgetLoad: function(callback) {
+        try {
+            if (!this._loadedPlayer) {
+                this._callbacks.push(callback);
+            } else {
+                callback();
+            }
+        } catch(e) {
+            console.error("error loading player: ", {error: e});
+        }
+    }
+};
+if (typeof(kms_kWidgetJsLoader_loadedElsewherePlayerId) != 'undefined') kms_kWidgetJsLoader.loadedElsewhere(kms_kWidgetJsLoader_loadedElsewherePlayerId);
+
+window.kms_playerV7Handler = {
+    loaded: function(entryId, isRaptEntry) {
+        isRaptEntry = isRaptEntry || false;
+        var event = document.createEvent("Event");
+        event.entryId = entryId;
+        if (isRaptEntry) {
+            event.initEvent("kms_raptPlayerReady", true, true);
+        }
+        else {
+            event.initEvent("kms_playerReady", true, true);
+        }
+        document.body.dispatchEvent(event);
+    }
+};
+/**
+ * Gets a param from the search part of a URL by name.
+ * @param {string} param URL parameter to look for.
+ * @return {string|undefined} undefined if the URL parameter does not exist.
+ */
+function getURLParameter(param) {
+    if (!window.location.search) {
+        return;
+    }
+    var m = new RegExp(param + '=([^&]*)').exec(window.location.search.substring(1));
+    if (!m) {
+        return;
+    }
+    return decodeURIComponent(m[1]);
+}
+
+/**
+ * Gets a param from the path part of a URL by name.
+ * @param {string} param URL parameter to look for.
+ * @return {string|undefined} undefined if the URL parameter does not exist.
+ */
+function getURLParam(param){
+    if (!window.location.pathname) {
+        return;
+    }
+
+    var pathArray = window.location.pathname.split( '/' );
+    for (i = 0; i < pathArray.length; i++) {
+        if (pathArray[i] == param) {
+            return decodeURIComponent(pathArray[i+1]);
+        }
+    }
+
+    return;
+}
+
+/**
+ * Gets a param from the path and the search parts of a URL by name.
+ * @param {string} param URL parameter to look for.
+ * @return {string|undefined} undefined if the URL parameter does not exist.
+ */
+function getParamFromUrl(param){
+    var param = getURLParameter(param);
+    if (param != undefined) {
+        return param;
+    }
+    else{
+        return getURLParam(param);
+    }
+}
+
+/*
+The function gets a class name and in case there are more than one such elements will remove all
+Elements except for the first one.
+ */
+function removeDuplicateSearchResults(resultSelector) {
+    var retVal = false;
+    var quizEntry = document.querySelectorAll(resultSelector);
+    if (quizEntry.length > 1) {
+        retVal = true;
+        for (var i = 1; i < quizEntry.length; i++) {
+            quizEntry[i].remove();
+        }
+    }
+
+    return retVal;
+}
+
+/**
+ * generates a unique id, shamelessly copied from the player code
+ * @returns {string}
+ */
+function generateGUID() {
+    var S4 = function() {
+        return (((1+Math.random())*0x10000)|0).toString(16).substring(1);
+    };
+    return (S4()+S4()+"-"+S4()+"-"+S4()+"-"+S4()+"-"+S4()+S4()+S4());
+}
+
+function focusSidr(active) {
+    if(active){
+        /* focus the first element in the menu when active */
+        $("#sidr ul li:visible :focusable:visible")[0].focus();
+    }
+}
+
+function initSidr(dontrun) {
+    if (dontrun) {
+        // for events platform, we don't want the standard init
+        return;
+    }
+    // show sidr?
+    var topLinks = $("#toplinks ul li");
+    var menuItemsH = $("#horizontalMenu ul li");
+    var menuItemsV = $("ul.nav#menu li");
+    var showSidr = topLinks.length > 0 || menuItemsH.length > 0 || menuItemsV.length > 0;
+
+    if (!showSidr) {
+        // hide the hanburger menu - we dont have the menu it activates
+        $(".nav.menu-trigger").remove();
+    }
+    if (showSidr) {
+        //side navigation (new) 27/5/13
+        var sidrOptions = {
+            source: '#sidr',
+            renaming: false,
+            body: '#globalOuterWrap',
+            speed: 200, //in ms must be set
+            side: 'left' // must be set
+        };
+        var windowWidth = $(window).width();
+
+        var onResize = function () {
+            if ($(window).width() != windowWidth) {
+                // Update the window width for next time
+                windowWidth = $(window).width();
+                $.sidr('close');
+            }
+        };
+        if (typeof $.sidr === 'function' && typeof window.orientation === "undefined") {
+            $(window).bind('resize', GLOBAL_KMS.helpers.throttle(onResize, 500));
+        }
+
+        $('#Kbtn-navbar').kmsSidr(sidrOptions);
+        $('#Kbtn-navbar').click(function (e) {
+            e.preventDefault();
+            if ($(this).hasClass('active')) {
+                $('#Kbtn-navbar').attr('aria-label', translate('Open side bar'));
+                $('#Kbtn-navbar').attr('aria-expanded', false);
+            } else {
+                $('#Kbtn-navbar').attr('aria-label', translate('Close side bar'));
+                $('#Kbtn-navbar').attr('aria-expanded', true);
+            }
+            $(this).toggleClass('active');
+            /*if ($(this).hasClass('active')){
+             var newBodyWidth = 100 - (100 * $(sidrOptions.source).width() / $(sidrOptions.body).width());
+             $(sidrOptions.body).css({
+             width: newBodyWidth + '%'
+             });
+             }*/
+        });
+        sidrOptions.width = $('.sidr').css('width'); //for IOS/ Android native app
+        window.sidrOptions = sidrOptions;
+        // better cloning + handling classes to appear only in tablet/phone
+        $('ul.added2SidemenuPost > li:not(.divider-vertical)').each(function () {
+            var newMenu = $(this).clone();
+            $(newMenu).removeClass('dropdown');
+            $(newMenu).addClass('rootOnly');
+            $('#menu').append($(newMenu));
+        });
+
+        $('#menu').find('ul').each(function () {
+            $(this).removeClass('dropdown-menu');
+        });
+        $('#menu').find('a').addClass('navbar-link');
+        if (typeof $().kmsDrilldown != 'undefined') {
+            $('#menu').kmsDrilldown({
+                speed: 'slow',
+                saveState: true,
+                classActive: 'active',
+                classWrapper: 'dd-wrapper',
+                showCount: false
+            });
+        }
+        $('#menu').find('a').attr('tabIndex', "110");
+        $('#sidr').find('a').attr('tabIndex', "110");
+        /* set labels on the arrows */
+        $('#sidr').find('a.dd-parent-a').each(function (){
+            $(this).next('a.navbar-link').attr('aria-label', $(this).text());
+        });
+
+        $('#sidr').find('a.dd-parent-a').on('keydown', function (e) {
+            if (e.which == 39) {
+                $(this).next('a.navbar-link').trigger('click');
+            }
+        });
+
+        $('#sidr').find('.navmenu-nolink').attr('disabled',1).attr('tabIndex',-1);
+
+        /* focus the sub menu after click */
+        $('#sidr a.navbar-link').click(function() {
+            window.setTimeout(function(){focusSidr(true)}, 200);
+        });
+
+        /* back link */
+        $('#sidr .backlink').click(function() {
+            window.setTimeout(function(){focusSidr(true)}, 200);
+        });
+
+
+        /* keyboard selection in the sidr menu */
+        $('#sidr').on('keydown', function (e) {
+            if (e.which == 38) {
+                var prev = $( document.activeElement ).parentsUntil('ul').prev();
+                $(":focusable", prev).focus();
+            }
+            if (e.which == 40) {
+                var next = $( document.activeElement ).parentsUntil('ul').next();
+                $(":focusable", next).focus();
+            }
+            /* esc - close the menu */
+            if (e.which == 27) {
+                $('#Kbtn-navbar').focus();
+            }
+        });
+
+        /* mark focused items as active */
+        $('#sidr a').focus(function (e) {
+            $(this).parentsUntil('ul').addClass('focused');
+        });
+        /* remove blurred items active mark */
+        $('#sidr a').blur(function (e) {
+            $(this).parentsUntil('ul').removeClass('focused');
+        });
+    }
+}
+
+/**
+ * Initialize arrow navigation for an array of items, using roving index technique.
+ */
+function initArrowNavigation($items) {
+    // Ensure that the argument is a jQuery object
+    $items = $($items);
+
+    // Initialize tab indexes - only one item is focusable
+    function updateTabIndexes($activeItem) {
+        $items.attr('tabindex', '-1');
+        ($activeItem || $items.filter(':focusable').first()).attr('tabindex', '0');
+    }
+    updateTabIndexes();
+    // Window resize is likely to change which items are visible, so re-initialize the tabindex to ensure that there's one visible item
+    $(window).on('resize', function () {
+        updateTabIndexes();
+    });
+
+    $items.each(function () {
+        const $item = $(this);
+        $item.on('keydown', function (event) {
+            const $visibleItems = $items.filter(':focusable');
+            const index = $visibleItems.index($item);
+            function focusNext(indexIncrement) {
+                // Increment the index and ensure that it's still within the array bounds
+                const newIndex = (index + indexIncrement + $visibleItems.length) % $visibleItems.length;
+                const $nextItem = $visibleItems.eq(newIndex);
+                updateTabIndexes($nextItem);
+                $nextItem.focus();
+            }
+
+            switch (event.key) {
+                case 'ArrowRight':
+                case 'ArrowDown':
+                    event.preventDefault();
+                    focusNext(1);
+                    break;
+                case 'ArrowLeft':
+                case 'ArrowUp':
+                    event.preventDefault();
+                    focusNext(-1);
+                    break;
+            }
+        });
+    });
+}

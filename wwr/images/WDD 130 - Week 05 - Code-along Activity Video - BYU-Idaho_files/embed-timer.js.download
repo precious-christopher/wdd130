@@ -1,0 +1,133 @@
+(function () {
+    'use strict';
+
+    // create KApps.Embed namespace
+    window.KApps = window.KApps || {};
+    window.KApps.Embed = window.KApps.Embed || {};
+
+    // export controllers
+    window.KApps.Embed.EmbedTimer = EmbedTimer;
+
+    // The player load event must be caught on the page load (doing it when initializing the embed timer will be too late)
+    var playerLoadPromise = kms_playerHelper.onLoadPromise();
+
+    /**
+     * Controller for the embed time select element
+     * @constructor
+     * @param {jQuery} $target
+     */
+    function EmbedTimer($target) {
+        // expose controller
+        $target.data('controller', this);
+
+        this.$value = $target.find('.embed-timer__value');
+        this.$input = $target.find('.embed-timer__time');
+        this.$checkbox = $target.find('.embed-timer__checkbox');
+        this.$nowButton = $target.find('.embed-timer__now-button');
+
+        // set initial values
+        this.$checkbox.prop('checked', false);
+        this.$input.prop('disabled', true);
+        this.$nowButton.prop('disabled', true);
+        this.setTime(0);
+
+        // add event listeners
+        playerLoadPromise.then(this.handlePlayerReady.bind(this));
+        this.$input.on('change', this.handleTimeChange.bind(this));
+        this.$checkbox.on('change', this.handleEnabledChange.bind(this));
+        this.$nowButton.on('click', this.handleNowClick.bind(this));
+    }
+
+    /**
+     * Get actual value of the underlying <input/> element
+     * @returns {string}
+     */
+    EmbedTimer.prototype.getValue = function getValue() {
+        return this.$value.val();
+    };
+
+    /**
+     * Get parsed time in seconds
+     * @returns {number}
+     */
+    EmbedTimer.prototype.getTime = function getTime() {
+        return parseTime(this.$input.val());
+    };
+
+    /**
+     * Set element value
+     * @param {number} time time in seconds
+     * @param {boolean} [trigger=false] when true will synthetically trigger the `change` event on the input
+     */
+    EmbedTimer.prototype.setTime = function setTime(time, trigger) {
+        var value = this.getTime();
+        this.$input.val(stringifyTime(time));
+
+        if (this.isEnabled()) {
+            var newValue = this.getTime();
+
+            this.$value.val(newValue);
+
+            if (trigger && value !== newValue) {
+                this.$input.trigger('change');
+            }
+        } else {
+            this.$value.val('');
+        }
+    };
+
+    /**
+     * Checks if the time selector is enabled
+     * @returns {boolean}
+     */
+    EmbedTimer.prototype.isEnabled = function isEnabled() {
+        return this.$checkbox.prop('checked');
+    };
+
+    EmbedTimer.prototype.handlePlayerReady = function handlePlayerReady() {
+        this.$nowButton.prop('disabled', false);
+    };
+
+    EmbedTimer.prototype.handleTimeChange = function handleTimeChange() {
+        this.setTime(this.getTime());
+    };
+
+    EmbedTimer.prototype.handleEnabledChange = function handleEnabledChange() {
+        this.$input.prop('disabled', !this.isEnabled());
+        this.setTime(this.getTime());
+    };
+
+    EmbedTimer.prototype.handleNowClick = function handleNowClick() {
+        this.setTime(kms_playerHelper.getCurrentTime(), true);
+    };
+
+    /**
+     * Parse time in seconds from a duration string
+     * @param {string} time
+     * @returns {number}
+     */
+    function parseTime(time) {
+        return time.trim().split(':').reverse().reduce(function (result, part, index) {
+            return result + parseInt(part || 0, 10) * Math.pow(60, index);
+        }, 0);
+    }
+
+    /**
+     * Convert time in seconds to a duration string
+     * @param {number} time
+     * @returns {string}
+     */
+    function stringifyTime(time) {
+        var rounded = Math.round(time);
+        var h = padWithZero(Math.floor(rounded / 3600));
+        var m = padWithZero(Math.floor((rounded / 60 ) % 60));
+        var s = padWithZero(rounded % 60);
+
+        return [h, m, s].join(':');
+    }
+
+    function padWithZero(num) {
+        num = num || 0;
+        return num < 10 ? '0' + num : num;
+    }
+}());

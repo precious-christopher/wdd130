@@ -1,0 +1,228 @@
+/*
+ * By Nadav Sinai @Kaltua
+ * Based on the work of Design Chemical (dcDrillDown) which is based upon the ipod menu
+ * Copyright (c) 2013
+ *
+ * Dual licensed under the MIT and GPL licenses:
+ * 	http://www.opensource.org/licenses/mit-license.php
+ * 	http://www.gnu.org/licenses/gpl.html
+ *
+ */
+
+(function($) {
+    $.fn.kmsDrilldown = function(options) {
+        //set default options
+        var defaults = {
+            classWrapper: 'dd-wrapper',
+            classMenu: 'dd-menu',
+            classParent: 'dd-parent',
+            classParentLink: 'dd-parent-a',
+            classActive: 'active',
+            classWasActive: 'wasActive',
+            classHeader: 'dd-header',
+            eventType: 'click',
+            hoverDelay: 300,
+            speed: 'slow',
+            saveState: true,
+            showCount: true,
+            classCount: 'dd-count',
+            classIcon: 'icon-chevron-right icon-x2',
+            classBackIcon: 'icon-chevron-left icon-x2',
+            classHomeIcon: 'icon-home icon-x2',
+            classIconHolder: 'ddicon-holder navbar-link',
+            linkType: 'backlink',
+            resetText: 'All',
+            headerTag: 'p',
+            defaultText: 'Select Option',
+            includeHdr: true
+        };
+
+        //call in the default otions
+        var options = $.extend(defaults, options);
+
+        //act upon the element that is passed into the design
+        return this.each(function(options) {
+            var $dcDrilldownObj = $(this);
+            //add the IDs and classes
+            $dcDrilldownObj.addClass(defaults.classMenu);
+            var $wrapper = '<div class="' + defaults.classWrapper + '" />';
+            $dcDrilldownObj.wrap($wrapper).addClass(defaults.classActive);
+            var $dcWrapper = $dcDrilldownObj.parent();
+            var spacePos = defaults.classWrapper.indexOf(' ');
+            if (spacePos !== -1) {
+                var classWord = defaults.classWrapper.slice(0, spacePos);
+            }
+            else
+                var classWord = defaults.classWrapper;
+            var objIndex = $('.' + classWord).index();
+            var idHeader = defaults.classHeader + '-' + objIndex;
+            var idWrapper = classWord + '-' + objIndex;
+            $($dcWrapper).attr('id', idWrapper);
+            var totalWidth = $($dcDrilldownObj).actual('width');
+            //init the  HTML structure
+            initDrillDown($dcDrilldownObj);
+            // event trigger to catch drill down navigation
+            // the first selector is the arrow button, the second selector is a "label" menu item that has child items
+            $('li a[data-nav="true"], li a.navmenu-nolink.dd-parent-a', $dcDrilldownObj).click(function(e) {
+                // Drilldown action
+                actionDrillDown($(this), $dcWrapper);
+                e.preventDefault();
+            });
+            // Link back and breadcrumbs
+            $($dcWrapper).on('click', '#' + idHeader + ' #navlinks a', function() {
+                var lastItemActive = $('li.' + defaults.classActive + '.' + defaults.classParent + ':last', $dcDrilldownObj);
+                lastItemActive.parent('ul').css('right', '-' + totalWidth + 'px');
+                var linkIndex = $('li.' + defaults.classActive, $dcDrilldownObj).length;
+                linkIndex = linkIndex - 1;
+                if ($(this).hasClass('link-backToTop')) {
+                    $('li.' + defaults.classActive, $dcDrilldownObj).removeClass(defaults.classActive); //remove all active class
+                    var $liToOpen = $dcDrilldownObj; // make the setup work on the root UL
+                }
+                else if ($(this).hasClass('backlink')) {
+                    var $lastLiActive = $('li.' + defaults.classActive + '.' + defaults.classParent + ':last', $dcDrilldownObj); //find the last active
+                    $lastLiActive.removeClass(defaults.classActive); /// remove the active class
+                    var $liToOpen = $('li.' + defaults.classActive + '.' + defaults.classParent + ':last', $dcDrilldownObj); // find the next last active
+                    if ($liToOpen.length == 0)
+                        $liToOpen = $dcDrilldownObj;
+                } else {
+                    // Get link index for breadcrumbs
+                    var linkIndex = parseInt($(this).index('#' + idHeader + ' a'));
+                    if (linkIndex > 0) {
+                        // Select equivalent active link
+                        linkIndex = linkIndex - 1;
+                        $('li.' + defaults.classActive + ':gt(' + linkIndex + ')', $dcDrilldownObj).removeClass(defaults.classActive);
+
+                    }
+
+                    var $liToOpen = $('li.' + defaults.classActive + ':last', $dcDrilldownObj);
+                }
+                setupThisLevel($liToOpen, $dcWrapper);
+            });
+            //  if active  LI exists setup the LI level which is active
+            if ($('li.' + defaults.classActive, $dcWrapper).length > 0) {
+                $('li.' + defaults.classActive, $dcWrapper).addClass(defaults.classWasActive).parentsUntil($dcWrapper, 'li.' + defaults.classParent).addClass(defaults.classWasActive); // and so for all parents
+                setupThisLevel($('li.' + defaults.classActive + ':last', $dcWrapper), $dcWrapper);
+            }
+            else
+                //else setup root
+
+                setupThisLevel($dcDrilldownObj, $dcWrapper);
+
+            // Set up HTML stucture.
+            function initDrillDown($dcDrilldownObj) {
+                //make the header
+                var $header = '<div style="display:none" id="' + idHeader + '"  class="' + defaults.classHeader + '">\n\
+                <div id="navlinks">\n\
+                    <a class="backlink navbar-text" href="#" tabindex="110"><i class="' + defaults.classBackIcon + '"></i>' + translate('Back') + '</a>\n\
+                    <a href ="#" class="link-backToTop navbar-text" tabindex="110"><i class="' + defaults.classHomeIcon + '"></i>' + translate('Top') +'</a>\n\
+                </div>\n\
+                <div id="currentTitle">\n\
+                    <' + defaults.headerTag + '></' + defaults.headerTag + '>\n\
+                </div>\n\
+                   </div>';
+                $dcDrilldownObj.before($header);
+                //add the arrows
+                var $arrow = '<a data-nav="true" href="javascript:void(0);" class="' + defaults.classIconHolder + '"><i class="' + defaults.classIcon + '"></i></a>';
+                // Setup sub menu 
+                var totalWidth = $($dcDrilldownObj).actual('width');
+                $('li', $dcDrilldownObj).each(function() {
+                    if ($('> ul', this).length) { //for parent items
+                        $('ul', this).css('right', totalWidth + 'px');
+                        $(this).addClass(defaults.classParent); // li with sub children class
+                        $('> a', this).addClass(defaults.classParentLink).after($arrow); // A class + insert the arrow for children
+                        if (defaults.showCount == true) {
+                            var parentLink = $('a:not(.' + defaults.classParentLink + ')', this);
+                            var countParent = parseInt($(parentLink).length);
+                            var getCount = countParent;
+                            $('> a', this).append(' <span class="' + defaults.classCount + '">(' + getCount + ')</span>');
+                        }
+                    }
+                });
+                // Add css class last  
+                $('ul', $dcWrapper).each(function() {
+                    $('li:last', this).addClass('last');
+                });
+                $('> ul > li:last', $dcWrapper).addClass('last');
+            }
+        });
+        ////////////////////////////////////////////////////////////////////////
+
+        // Drill Down
+        function actionDrillDown(element, wrapper) { // this gets the A element clicked
+            var $parentLi = $(element).parent('li');
+            setupThisLevel($parentLi, wrapper);
+        }
+        // Reset accordion using the LI elements which are active
+        function setupThisLevel(obj, wrapper) { // 
+            if ($(obj).is('li')) { // (unless root)
+                //check if parent, if not get the last parent
+                if (obj.hasClass(defaults.classParent) != true) {
+                    obj = obj.parents('li.' + defaults.classParent + ':first');
+                }
+                $(obj).addClass(defaults.classActive); //mark the LI with class active 
+                var elementText = $('a.' + defaults.classParentLink + ':first', obj).clone().removeClass(defaults.classParentLink).show(); // the title for the header
+                var $siblingsLi = obj.siblings('li');
+                $($siblingsLi).hide(); // hide other Li
+                var totalWidth = $(obj).actual('width');
+                var $parentUl = $(obj).parents('ul');
+                $parentUl.css('right', totalWidth + 'px');
+                $parentUl.children('li.' + defaults.classActive).each(function() {
+                    $(this).children('a').hide();
+                    $(this).show();
+                });
+                $(obj).parents('ul').children('li:not(.' + defaults.classActive + ')').hide();
+                $('>a', obj).hide(); //hide self level link & text
+                var $ultoOpen = $('>ul', obj);
+            }
+            else { // root stuff
+                var elementText = defaults.defaultText;
+                var $ultoOpen = obj;
+                var $parentUl = obj;
+            }
+            // Update header text
+            updateHeader(wrapper, elementText);
+            // show the obj's children
+            $('> li', $ultoOpen).show(); // show direct children
+            $('> li > a', $ultoOpen).show(); // show direct children link & text
+            $('> li > ul', $ultoOpen).hide(); // hide sub UL
+            $($ultoOpen).show().animate({"right": 0}, defaults.speed);
+            $parentUl.animate({"right": 0}, defaults.speed); // show the list
+        }
+        function updateHeader(wrapper, html) { // acts upon the wrapper element
+            if (defaults.includeHdr == true) {
+                var obj = $('.' + defaults.classHeader, wrapper);
+                // Get new breadcrumb and header text from old title
+                var headerText = $('#currentTitle ' + defaults.headerTag, obj).text();
+                if (typeof headerText == 'undefined' || headerText.length < 1) {
+                    headerText = defaults.defaultText;
+                }
+                // for future breadcrumb support
+                if (defaults.linkType == 'breadcrumb') {
+                    if (!$('ul', obj).length) {
+                        $(obj).prepend('<ul></ul>');
+                    }
+                    if (headerText == defaults.defaultText) {
+                        $('ul', obj).append('<li><a href="#" class="first">' + defaults.resetText + '</a></li>');
+                    } else {
+                        $('ul', obj).append('<li><a href="#">' + headerText + '</a></li>');
+                    }
+                }
+//                if (defaults.linkType == 'backlink') { // optional support of showing the name of old category
+//                    $('.backlink',obj).text('Back to ' + headerText);
+//                }
+                //deal with the new title
+                if ($('li.' + defaults.classActive + '.' + defaults.classParent, wrapper).length) { // check if more than 1 li is active - if so not in root
+                    $('li.rootOnly:not(.active)').hide();
+                    $(obj).show();
+                    $('#currentTitle ' + defaults.headerTag, obj).html(html);
+                }
+                else {
+                    $('#currentTitle ' + defaults.headerTag, obj).html(defaults.resetText); // not really needed in our case
+                    $(obj).hide();// we don't show header at all in root categories
+                    $('li.rootOnly').show();
+                }
+            }
+
+        }
+    };
+})(jQuery);

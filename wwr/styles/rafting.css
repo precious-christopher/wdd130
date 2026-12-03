@@ -200,3 +200,21 @@ footer p {
     height: auto;
     display: block;
 }
+
+.employees {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    justify-content: center;
+    text-align: center;
+}
+
+.employees h2 {
+    width: 100%;
+}
+
+.employees img {
+    width: 200px;
+    height: auto;
+    border-radius: 8px;
+}

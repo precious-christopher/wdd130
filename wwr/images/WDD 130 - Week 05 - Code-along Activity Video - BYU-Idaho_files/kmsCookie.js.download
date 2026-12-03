@@ -1,0 +1,164 @@
+/**
+ * Cookie plugin, adapted from Klaus Hartl (stilbuero.de) to add the "samesite" option
+ */
+
+/**
+ * Create a cookie with the given name and value and other optional parameters.
+ *
+ *  * ** to use this as a jquery plugin, include the kmsCookie.jquery.js file **
+ * 
+ * @example $.kmsCookie('the_cookie', 'the_value');
+ * @desc Set the value of a cookie.
+ * @example $.kmsCookie('the_cookie', 'the_value', { expires: 7, path: '/', domain: 'jquery.com', secure: true });
+ * @desc Create a cookie with all available options.
+ * @example $.kmsCookie('the_cookie', 'the_value');
+ * @desc Create a session cookie.
+ * @example $.kmsCookie('the_cookie', null);
+ * @desc Delete a cookie by passing null as value. Keep in mind that you have to use the same path and domain
+ *       used when the cookie was set.
+ *
+ * @param String name The name of the cookie.
+ * @param String value The value of the cookie.
+ * @param Object options An object literal containing key/value pairs to provide optional cookie attributes.
+ * @option Number|Date expires Either an integer specifying the expiration date from now on in days or a Date object.
+ *                             If a negative value is specified (e.g. a date in the past), the cookie will be deleted.
+ *                             If set to null or omitted, the cookie will be a session cookie and will not be retained
+ *                             when the the browser exits.
+ * @option String path The value of the path atribute of the cookie (default: path of page that created the cookie).
+ * @option String domain The value of the domain attribute of the cookie (default: domain of page that created the cookie).
+ * @option Boolean secure If true, the secure attribute of the cookie will be set and the cookie transmission will
+ *                        require a secure protocol (like HTTPS).
+ * @option String samesite Possible values for the flag are none, lax or strict.
+ * @type undefined
+ *
+ * @name $.kmsCookie
+ */
+
+/**
+ * Get the value of a cookie with the given name.
+ *
+ * @example $.kmsCookie('the_cookie');
+ * @desc Get the value of a cookie.
+ *
+ * @param String name The name of the cookie.
+ * @return The value of the cookie.
+ * @type String
+ *
+ * @name $.kmsCookie
+ * @cat Plugins/Cookie
+ */
+
+kmsCookie = function(name, value, options) {
+    if (typeof value != 'undefined') { // name and value given, set cookie
+        options = options || {};
+
+        var settings = {
+            "secure": window.location.protocol === 'https:'
+        };
+        if (GLOBAL_KMS.helpers.isCookiesSameSiteNoneSupported) {
+            settings["samesite"] = "None";
+        }
+        if (GLOBAL_KMS.helpers.usePartitionedCookies) {
+            settings["partitioned"] = true;
+        }
+
+        options = Object.assign(settings, options);
+
+        if (value === null) {
+            value = '';
+            options.expires = -1;
+        }
+        var expires = '';
+        if (options.expires && (typeof options.expires == 'number' || options.expires.toUTCString)) {
+            var date;
+            if (typeof options.expires == 'number') {
+                date = new Date();
+                date.setTime(date.getTime() + (options.expires * 60 * 60 * 1000));
+            } else {
+                date = options.expires;
+            }
+            expires = '; expires=' + date.toUTCString(); // use expires attribute, max-age is not supported by IE
+        }
+        // CAUTION: Needed to parenthesize options.path and options.domain
+        // in the following expressions, otherwise they evaluate to undefined
+        // in the packed version for some reason...
+        var path = options.path ? '; path=' + (options.path) : '';
+        var domain = options.domain ? '; domain=' + (options.domain) : '';
+        var secure = options.secure ? '; secure' : '';
+        var samesite = options.samesite ? '; samesite=' + (options.samesite) : '';
+        var partitioned = options.partitioned ? '; Partitioned' : '';
+        document.cookie = [name, '=', encodeURIComponent(value), expires, path, domain, secure, samesite, partitioned].join('');
+    } else { // only name given, get cookie
+        var cookieValue = null;
+        if (document.cookie && document.cookie != '') {
+            var cookies = document.cookie.split(';');
+            for (var i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                // Does this cookie string begin with the name we want?
+                if (cookie.substring(0, name.length + 1) == (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+};
+
+
+function createCookie(name, value, days, options) {
+    var milliSecondsInADay = 24 * 60 * 60 * 1000;
+    var expires = "";
+
+    if (days) {
+        var date = new Date();
+        date.setTime(date.getTime() + (days * milliSecondsInADay));
+        expires = date.toUTCString();
+    }
+
+    options.expires = expires;
+
+    kmsCookie(name, value, options);
+}
+
+function readCookie(name) {
+    var nameEQ = name + "=";
+    var ca = document.cookie.split(';');
+    for (var i = 0; i < ca.length; i++) {
+        var c = ca[i];
+        while (c.charAt(0) == ' ') c = c.substring(1, c.length);
+        if (c.indexOf(nameEQ) == 0) return c.substring(nameEQ.length, c.length);
+    }
+    return null;
+}
+
+function eraseCookie(name) {
+    var options = {
+        path: "/",
+    };
+    createCookie(name, "", -1, options);
+}
+
+function areCookiesEnabled() {
+    var r = false;
+    var options = {
+        path: "/",
+    };
+    createCookie("testing", "Hello", 1, options);
+    if (readCookie("testing") != null) {
+        r = true;
+        eraseCookie("testing");
+    }
+    else {
+        options.samesite = 'None';
+        options.secure = true;
+        createCookie("testing", "Hello", 1, options);
+        if (readCookie("testing") != null) {
+            r = true;
+            eraseCookie("testing");
+        }
+    }
+
+    return r;
+}
+

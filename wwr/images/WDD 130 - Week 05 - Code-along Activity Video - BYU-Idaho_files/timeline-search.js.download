@@ -1,0 +1,43 @@
+// for writing of all Kaltura apps code in its own scope (not the global scope) and for generally better code orgnaization.
+// in case KApps has already been defined, don't overwrite it (like if app is part of page with more apps).
+window.KApps = window.KApps || {}
+
+KApps.ChaptersSearch = {
+	time: null,
+	activate: function(player_id){
+		window.kdp.addJsListener("mediaReady", "KApps.ChaptersSearch.doSeek");
+	},
+	doSeek: function(player_id){
+		window.kdp = $("#" + player_id).get(0);
+		window.kdp.sendNotification("doSeek",KApps.ChaptersSearch.time/1000);
+	}
+};
+
+$(function() { // app
+	// determine if to handle this url at all
+	var query = window.location.search.substring(1);
+    var vars = query.split("&");
+    var time = null;
+    var shouldHandle = false;
+    $.each(vars,function(index, value){
+    	var pair = value.split("=");
+    	if (pair[0] == 'st') {
+    		time = pair[1] * 1000;
+    		KApps.ChaptersSearch.time = time;
+    	}
+    	else if (pair[0] == 'type') {
+    		if (pair[1] == 'chapters') {
+    			shouldHandle = true;
+    		}
+    	}
+    });
+
+    if (shouldHandle && time) {
+    	kms_kWidgetJsLoader.onkWidgetLoad(function(){
+        	// register the chapters jsCallbackReady to the kdp ready event.
+        	kWidget.addReadyCallback( function(playerId){
+        		KApps.ChaptersSearch.activate(playerId);
+        	} );
+    	});
+    }
+});

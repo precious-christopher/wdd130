@@ -1,0 +1,45 @@
+!function (e, t) {
+    "object" == typeof exports && "undefined" != typeof module ? module.exports = t() : "function" == typeof define && define.amd ? define(t) : (e = "undefined" != typeof globalThis ? globalThis : e || self).dayjs_plugin_formatPhp = t()
+}(this, (function () {
+    "use strict";
+    return function (e, t) {
+        var proto = t.prototype, oldFormat = proto.format;
+        proto.phpFormat = function (formatStr) {
+            var _this = this, locale = this.$locale();
+            if (!this.isValid()) return oldFormat.bind(this)(formatStr);
+            var s = this.$utils(),
+                a = (formatStr || "YYYY-MM-DDTHH:mm:ssZ").replace(/\[([^\]]+)]|d|D|w|z|Z|y|m|M|c|a|A/g, (function (e) {
+                    // this is not a full list, I added only what I needed
+                    switch (e) {
+                        case"d":
+                            return 'D';
+                        case"D":
+                            return 'd';
+                        case"w":
+                            return 'w';
+                        case"z":
+                            return 'z';
+                        case"Z":
+                            return 'Z';
+                        case"W":
+                            return 'w';
+                        case"y":
+                            return 'Y';
+                        case"m":
+                            return 'm';
+                        case"M":
+                            return 'M';
+                        case"c":
+                            return 'd';
+                        case"a":
+                            return 'a';
+                        case"A":
+                            return 'A';
+                        default:
+                            return e
+                    }
+                }));
+            return oldFormat.bind(this)(a)
+        }
+    }
+}));

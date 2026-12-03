@@ -1,0 +1,4 @@
+// impersonate jQuery plugin, for backward compatibility
+$(function() {
+  $.kmsCookie = kmsCookie;
+});

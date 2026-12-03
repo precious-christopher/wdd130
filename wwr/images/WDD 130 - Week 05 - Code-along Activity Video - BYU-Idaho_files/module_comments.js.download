@@ -1,0 +1,90 @@
+
+/* comment timestamp play */
+
+function startTimedCommentsListener() {
+    commentsPlayerReadyInterval = setInterval(function() {commentsRegisterPlayheadListener()}, 300 );
+}
+
+function commentsRegisterPlayheadListener() {
+        if ((typeof(playerLoaded) != 'undefined' && playerLoaded) || (typeof(kalturaPlayer) != 'undefined' && kalturaPlayer)) {
+            clearInterval(commentsPlayerReadyInterval);
+
+            // Add timestamps click events.
+            addOnClickToCommentsTimestamps();
+        }
+}
+
+function updateCommentBoxCurrentTime(currentTime){
+    currentTime = Math.floor(currentTime);
+    $('#addtimemarker').val(currentTime);
+    var timeString = secondsToTime(currentTime);
+
+    // Unhide checkbox, set current time on check box as data attribute and add label
+    $("label[for='addtimemarker']").text(translate('Add comment at %1', [timeString]));
+    $('#addtimediv').removeClass('hidden');
+}
+
+/**
+ * Iterates over comments and adds on click events to them when the player is loaded.
+ */
+function addOnClickToCommentsTimestamps() {
+    try {
+        addOnClickToCommentsTimestampsCallback(kalturaPlayer.duration);
+        return;
+    } catch (e){}
+
+    try {
+        kdpEvaluateWrapper('{mediaProxy.entry.duration}', addOnClickToCommentsTimestampsCallback);
+    } catch(e){}
+}
+
+function addOnClickToCommentsTimestampsCallback(duration){
+    var links = $('#commentsWrapper .commentText a[data-seconds]');
+    links.each(function(index) {
+            $(this).unbind('click');
+            $(this).click(function() {
+                var dataSeconds = $(this).data('seconds');
+                // Only play if time is valid, or duration is 0 (ie external entry)
+                if (!duration || dataSeconds <= duration) {
+                    jumpToTime(dataSeconds);
+                }
+                else {
+                    return false
+                }
+            });
+        }
+    );
+}
+
+/**
+ *
+ * @param timesec
+ */
+function jumpToTime(timesec) {
+    try {
+        kalturaPlayer.currentTime = timesec;
+        return;
+    } catch (e){}
+    try {
+        kdp.sendNotification("doPlay");
+        kdp.sendNotification("doSeek", timesec);
+    } catch(e) {}
+}
+
+/**
+ * Convert seconds to time in the format (hh:)mm:ss.
+ * @param time time in seconds.
+ * @returns {string} time format.
+ */
+function secondsToTime(time) {
+    var hours = Math.floor(time / 3600);
+    time = time - hours * 3600;
+    var minutes = Math.floor(time / 60);
+    var seconds = time - minutes * 60;
+
+    var timeString = (hours != 0) ? hours + ':' : '';
+    timeString += (minutes < 10) ? '0' + minutes : minutes;
+    timeString += ':';
+    timeString += (seconds < 10) ? '0' + seconds : seconds;
+    return timeString;
+}

@@ -1,0 +1,77 @@
+
+var initScheduling = function(uniqueId) {
+    var disableTime = function($element) {
+        $element.prop('disabled', true).addClass('disabled');
+        $element.val('');
+    };
+
+    var enableTime = function($element) {
+        $element.prop('disabled', false).removeClass('disabled');
+        var defaultTime = KmsDateTimeRangeElements._getDefaultTime(1);
+        KmsDateTimeRangeElements._setTime($element, defaultTime);
+    };
+
+    var onClearDate = function() {
+        disableTime($(this).next());
+    };
+
+    var onChangeDate = function() {
+        if ($(this).datepicker('getDate'))
+            enableTime($(this).next());
+    };
+
+    //init scheduler date picker configuration
+    var startDatepickerOptions = {
+        autoclose: true
+    };
+    var startDateElement = $('#schedulingStartTime'+uniqueId+'-schedulingStartTime'+uniqueId+'_date').parent().kmsDatepicker(startDatepickerOptions);
+    var endDatepickerOptions = {
+        autoclose: true,
+        clearBtn: true
+    };
+    var endDateElement = $('#schedulingEndTime'+uniqueId+'-schedulingEndTime'+uniqueId+'_date').parent().kmsDatepicker(endDatepickerOptions);
+
+    $(endDateElement).datepicker()
+        .on('clearDate', onClearDate)
+        .on('changeDate', onChangeDate);
+
+    // if start is cleared - reset to initial
+    var initialStartDate = $(startDateElement).datepicker('getDate');
+    $(startDateElement).datepicker().on('clearDate', function(){
+        $(startDateElement).datepicker('setDate', initialStartDate);
+    })
+
+
+    if (!$(endDateElement).datepicker('getDate'))
+        disableTime($(endDateElement).next());
+
+    //init scheduler radio buttons listeners
+    $('#schedulingRadioButtons'+uniqueId+'-anyTime').click(function() {
+        hideScheduler();
+    });
+    $('#schedulingRadioButtons'+uniqueId+'-scheduled').click(function() {
+        showScheduler();
+    });
+
+    var hideScheduler = function() {
+        $("#fieldset-scheduling" + uniqueId).hide();
+        $('#schedulingEndTime'+uniqueId+'-schedulingEndTime'+uniqueId+'_tz').select2('destroy');
+    };
+
+    var showScheduler = function() {
+        $("#fieldset-scheduling" + uniqueId).show();
+        $('#schedulingEndTime'+uniqueId+'-schedulingEndTime'+uniqueId+'_tz').select2();
+    };
+
+    //start with the scheduler hidden if needed
+    if($('#schedulingRadioButtons'+uniqueId+'-anyTime').is(':checked')){
+        hideScheduler();
+    } else {
+        showScheduler();
+    }
+};
+
+////triggered when the add entry form is being loaded in Ajax (as in upload entry)
+$( window ).on('add.entry.form.ready', function(e, uniqueId) {
+    initScheduling(uniqueId);
+});

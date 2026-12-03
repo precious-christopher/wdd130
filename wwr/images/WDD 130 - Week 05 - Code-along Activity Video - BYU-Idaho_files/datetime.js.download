@@ -1,0 +1,434 @@
+/*! jstz - v1.0.4 - 2012-12-18 */
+(function(e){var t=function(){"use strict";var e="s",n=function(e){var t=-e.getTimezoneOffset();return t!==null?t:0},r=function(e,t,n){var r=new Date;return e!==undefined&&r.setFullYear(e),r.setDate(n),r.setMonth(t),r},i=function(e){return n(r(e,0,2))},s=function(e){return n(r(e,5,2))},o=function(e){var t=e.getMonth()>7?s(e.getFullYear()):i(e.getFullYear()),r=n(e);return t-r!==0},u=function(){var t=i(),n=s(),r=i()-s();return r<0?t+",1":r>0?n+",1,"+e:t+",0"},a=function(){var e=u();return new t.TimeZone(t.olson.timezones[e])},f=function(e){var t=new Date(2010,6,15,1,0,0,0),n={"America/Denver":new Date(2011,2,13,3,0,0,0),"America/Mazatlan":new Date(2011,3,3,3,0,0,0),"America/Chicago":new Date(2011,2,13,3,0,0,0),"America/Mexico_City":new Date(2011,3,3,3,0,0,0),"America/Asuncion":new Date(2012,9,7,3,0,0,0),"America/Santiago":new Date(2012,9,3,3,0,0,0),"America/Campo_Grande":new Date(2012,9,21,5,0,0,0),"America/Montevideo":new Date(2011,9,2,3,0,0,0),"America/Sao_Paulo":new Date(2011,9,16,5,0,0,0),"America/Los_Angeles":new Date(2011,2,13,8,0,0,0),"America/Santa_Isabel":new Date(2011,3,5,8,0,0,0),"America/Havana":new Date(2012,2,10,2,0,0,0),"America/New_York":new Date(2012,2,10,7,0,0,0),"Asia/Beirut":new Date(2011,2,27,1,0,0,0),"Europe/Helsinki":new Date(2011,2,27,4,0,0,0),"Europe/Istanbul":new Date(2011,2,28,5,0,0,0),"Asia/Damascus":new Date(2011,3,1,2,0,0,0),"Asia/Jerusalem":new Date(2011,3,1,6,0,0,0),"Asia/Gaza":new Date(2009,2,28,0,30,0,0),"Africa/Cairo":new Date(2009,3,25,0,30,0,0),"Pacific/Auckland":new Date(2011,8,26,7,0,0,0),"Pacific/Fiji":new Date(2010,11,29,23,0,0,0),"America/Halifax":new Date(2011,2,13,6,0,0,0),"America/Goose_Bay":new Date(2011,2,13,2,1,0,0),"America/Miquelon":new Date(2011,2,13,5,0,0,0),"America/Godthab":new Date(2011,2,27,1,0,0,0),"Europe/Moscow":t,"Asia/Yekaterinburg":t,"Asia/Omsk":t,"Asia/Krasnoyarsk":t,"Asia/Irkutsk":t,"Asia/Yakutsk":t,"Asia/Vladivostok":t,"Asia/Kamchatka":t,"Europe/Minsk":t,"Australia/Perth":new Date(2008,10,1,1,0,0,0)};return n[e]};return{determine:a,date_is_dst:o,dst_start_for:f}}();t.TimeZone=function(e){"use strict";var n={"America/Denver":["America/Denver","America/Mazatlan"],"America/Chicago":["America/Chicago","America/Mexico_City"],"America/Santiago":["America/Santiago","America/Asuncion","America/Campo_Grande"],"America/Montevideo":["America/Montevideo","America/Sao_Paulo"],"Asia/Beirut":["Asia/Beirut","Europe/Helsinki","Europe/Istanbul","Asia/Damascus","Asia/Jerusalem","Asia/Gaza"],"Pacific/Auckland":["Pacific/Auckland","Pacific/Fiji"],"America/Los_Angeles":["America/Los_Angeles","America/Santa_Isabel"],"America/New_York":["America/Havana","America/New_York"],"America/Halifax":["America/Goose_Bay","America/Halifax"],"America/Godthab":["America/Miquelon","America/Godthab"],"Asia/Dubai":["Europe/Moscow"],"Asia/Dhaka":["Asia/Yekaterinburg"],"Asia/Jakarta":["Asia/Omsk"],"Asia/Shanghai":["Asia/Krasnoyarsk","Australia/Perth"],"Asia/Tokyo":["Asia/Irkutsk"],"Australia/Brisbane":["Asia/Yakutsk"],"Pacific/Noumea":["Asia/Vladivostok"],"Pacific/Tarawa":["Asia/Kamchatka"],"Africa/Johannesburg":["Asia/Gaza","Africa/Cairo"],"Asia/Baghdad":["Europe/Minsk"]},r=e,i=function(){var e=n[r],i=e.length,s=0,o=e[0];for(;s<i;s+=1){o=e[s];if(t.date_is_dst(t.dst_start_for(o))){r=o;return}}},s=function(){return typeof n[r]!="undefined"};return s()&&i(),{name:function(){return r}}},t.olson={},t.olson.timezones={"-720,0":"Etc/GMT+12","-660,0":"Pacific/Pago_Pago","-600,1":"America/Adak","-600,0":"Pacific/Honolulu","-570,0":"Pacific/Marquesas","-540,0":"Pacific/Gambier","-540,1":"America/Anchorage","-480,1":"America/Los_Angeles","-480,0":"Pacific/Pitcairn","-420,0":"America/Phoenix","-420,1":"America/Denver","-360,0":"America/Guatemala","-360,1":"America/Chicago","-360,1,s":"Pacific/Easter","-300,0":"America/Bogota","-300,1":"America/New_York","-270,0":"America/Caracas","-240,1":"America/Halifax","-240,0":"America/Santo_Domingo","-240,1,s":"America/Santiago","-210,1":"America/St_Johns","-180,1":"America/Godthab","-180,0":"America/Argentina/Buenos_Aires","-180,1,s":"America/Montevideo","-120,0":"Etc/GMT+2","-120,1":"Etc/GMT+2","-60,1":"Atlantic/Azores","-60,0":"Atlantic/Cape_Verde","0,0":"Etc/UTC","0,1":"Europe/London","60,1":"Europe/Berlin","60,0":"Africa/Lagos","60,1,s":"Africa/Windhoek","120,1":"Asia/Beirut","120,0":"Africa/Johannesburg","180,0":"Asia/Baghdad","180,1":"Europe/Moscow","210,1":"Asia/Tehran","240,0":"Asia/Dubai","240,1":"Asia/Baku","270,0":"Asia/Kabul","300,1":"Asia/Yekaterinburg","300,0":"Asia/Karachi","330,0":"Asia/Kolkata","345,0":"Asia/Kathmandu","360,0":"Asia/Dhaka","360,1":"Asia/Omsk","390,0":"Asia/Rangoon","420,1":"Asia/Krasnoyarsk","420,0":"Asia/Jakarta","480,0":"Asia/Shanghai","480,1":"Asia/Irkutsk","525,0":"Australia/Eucla","525,1,s":"Australia/Eucla","540,1":"Asia/Yakutsk","540,0":"Asia/Tokyo","570,0":"Australia/Darwin","570,1,s":"Australia/Adelaide","600,0":"Australia/Brisbane","600,1":"Asia/Vladivostok","600,1,s":"Australia/Sydney","630,1,s":"Australia/Lord_Howe","660,1":"Asia/Kamchatka","660,0":"Pacific/Noumea","690,0":"Pacific/Norfolk","720,1,s":"Pacific/Auckland","720,0":"Pacific/Tarawa","765,1,s":"Pacific/Chatham","780,0":"Pacific/Tongatapu","780,1,s":"Pacific/Apia","840,0":"Pacific/Kiritimati"},typeof exports!="undefined"?exports.jstz=t:e.jstz=t})(this);
+
+/** timezone elements - merge multiple timezone fields into one and handle default timezone selection based on client's timezone */
+KmsTimezoneElements = {
+    main: function(cb)
+    {
+        var self = this;
+        $.each(self._getTimezoneMergeElts(), function(i, $elts){
+            self._bindEvents($elts);
+        });
+        self._setDefaultTimezone();
+    },
+    _setDefaultTimezone: function()
+    {
+        var self = this;
+        $('[set-default-timezone="1"]').val(self._jstzToTimezoneListItemMap()[dayjs.tz.guess()] || dayjs.tz.guess());
+    },
+    _getTimezoneMergeElts: function()
+    {
+        var mergeIds = {};
+        $('[timezonemergeid]').each(function(i, elt){
+            $elt = $(elt);
+            var mergeId = $elt.attr('timezonemergeid');
+            if (typeof(mergeIds[mergeId]) == 'undefined') mergeIds[mergeId] = [];
+            mergeIds[mergeId].push($elt);
+        });
+        return mergeIds;
+    },
+    _bindEvents: function($elts)
+    {
+        var firstEltTop;
+        var $lastElt = $elts[$elts.length-1];
+        $.each($elts, function(j, $elt) {
+            if (j == 0) firstEltTop = $elt.offset().top;
+            if (j < $elts.length -1) $elt.hide();
+        });
+
+        $lastElt.bind('change', function(){
+            var val = $lastElt.val();
+            $.each($elts, function(j, $elt) {
+                if (j < $elts.length - 1) $elt.val(val);
+            });
+        });
+    },
+    _jstzToTimezoneListItemMap: function(){
+        return {
+            'Pacific/Pago_Pago' : 'Pacific/Midway',
+            'Pacific/Apia' : 'US/Hawaii',
+            'Pacific/Honolulu' : 'US/Hawaii',
+            'Pacific/Gambier' : 'US/Alaska',
+            'America/Adak' : 'US/Alaska',
+            'America/Anchorage' : 'US/Alaska',
+            'America/Los_Angeles' : 'US/Pacific',
+            'Pacific/Pitcairn' : 'Pacific/Pitcairn',
+            'America/Phoenix' : 'America/Phoenix',
+            'America/Denver' : 'America/Denver',
+            'America/Guatemala' : 'America/Guatemala',
+            'America/Chicago' : 'US/Central',
+            'Pacific/Easter' : 'US/Eastern',
+            'America/Bogota' : 'America/Lima',
+            'America/Havana' : 'US/Eastern',
+            'America/New_York' : 'US/Eastern',
+            'America/Caracas' : 'America/Caracas',
+            'America/Halifax' : 'Canada/Atlantic',
+            'America/Santo_Domingo' : 'America/Manaus',
+            'America/Asuncion' : 'America/Asuncion',
+            'America/Godthab' : 'America/Godthab',
+            'America/Argentina/Buenos_Aires' : 'America/Argentina/Buenos_Aires',
+            'America/Montevideo' : 'America/Montevideo',
+            'America/Sao_Paulo' : 'America/Sao_Paulo',
+            'Atlantic/South_Georgia': 'Atlantic/South_Georgia',
+            'Atlantic/Azores' : 'Atlantic/Azores',
+            'Atlantic/Cape_Verde' : 'Atlantic/Cape_Verde',
+            'Etc/UTC' : 'UTC',
+            'Europe/London' : 'Europe/London',
+            'Africa/Lagos' : 'Africa/Lagos',
+            'Europe/Berlin' : 'Europe/Amsterdam',
+            'Europe/Helsinki' : 'Europe/Helsinki',
+            'Africa/Windhoek' : 'Africa/Windhoek',
+            'Asia/Beirut' : 'Asia/Beirut',
+            'Asia/Damascus' : 'Asia/Damascus',
+            'Africa/Cairo' : 'Africa/Cairo',
+            'Asia/Jerusalem' : 'Asia/Jerusalem',
+            'Africa/Johannesburg' : 'Africa/Windhoek',
+            'Europe/Moscow' : 'Europe/Moscow',
+            'Asia/Baghdad' : 'Asia/Kuwait',
+            'Asia/Tehran' : 'Asia/Tehran',
+            'Asia/Dubai': 'Asia/Muscat',
+            'Asia/Yerevan' : 'Asia/Yerevan',
+            'Asia/Kabul' : 'Asia/Kabul',
+            'Asia/Yekaterinburg' : 'Asia/Karachi',
+            'Asia/Karachi' : 'Asia/Karachi',
+            'Asia/Kolkata' : 'Asia/Kolkata',
+            'Asia/Kathmandu' : 'Asia/Kathmandu',
+            'Asia/Dhaka' : 'Asia/Dhaka',
+            'Asia/Omsk' : 'Asia/Omsk',
+            'Asia/Rangoon' : 'Asia/Rangoon',
+            'Asia/Krasnoyarsk' : 'Asia/Krasnoyarsk',
+            'Asia/Jakarta' : 'Asia/Bangkok',
+            'Asia/Shanghai' : 'Asia/Shanghai',
+            'Asia/Irkutsk' : 'Asia/Irkutsk',
+            'Australia/Perth' : 'Australia/Perth',
+            'Asia/Yakutsk' :'Asia/Yakutsk',
+            'Asia/Tokyo' : 'Asia/Tokyo',
+            'Australia/Darwin' : 'Australia/Darwin',
+            'Australia/Adelaide' : 'Australia/Adelaide',
+            'Australia/Brisbane' : 'Australia/Brisbane',
+            'Asia/Vladivostok' : 'Asia/Vladivostok',
+            'Australia/Sydney' : 'Australia/Sydney',
+            'Australia/Lord_Howe' : 'Australia/Lord_Howe',
+            'Asia/Kamchatka' : 'Pacific/Fiji',
+            'Pacific/Noumea' : 'Asia/Magadan',
+            'Etc/GMT+12' : 'Pacific/Fiji',
+            'Pacific/Auckland' : 'Pacific/Auckland',
+            'Pacific/Tarawa' : 'Pacific/Auckland',
+            'Pacific/Tongatapu' : 'Pacific/Tongatapu'
+        }
+    }
+};
+
+/** start date/time / end date/time elements */
+KmsDateTimeRangeElements = {
+    main: function()
+    {
+        var self = this;
+        $(function(){
+            $.each(self._getTimeRangeElts(), function(id, $elts){
+                self._bindOnChangeEvents($elts);
+            });
+            $('.kmsTimeElement[default-time="1"]').each(function (i, $el) {
+                var defaultTimeObject = self._getDefaultTime();
+                self._setTime($($el), defaultTimeObject);
+            });
+            $('[defaulttimediff]').each(function(i, elt) {
+                var $end = $(elt);
+                var tmp = $(elt).attr('defaulttimediff').split(',');
+                var diff = parseInt(tmp[0]);
+                var $start = $('#'+tmp[1]+'-'+tmp[1]+'_time');
+
+                self._setTime($start, self._getDefaultTime());
+                self._setTime($end, self._getDefaultTime(diff));
+            });
+
+            $.each(self._getTimeRangeElts(), function (groupId) {
+                self._groupToLocalTimezone(groupId);
+            });
+        });
+    },
+    _groupToLocalTimezone: function (groupId) {
+        var elements = this._getTimeRangeElts()[groupId];
+        if (!elements) {
+            return;
+        }
+
+        var self = this;
+        var timezoneElements = KmsTimezoneElements._getTimezoneMergeElts()[groupId] || [];
+        var timezoneElementsShortIds = $.map(timezoneElements, function ($el) { return $el.attr('id').split('-')[0]; });
+        var localTimezone = KmsTimezoneElements._jstzToTimezoneListItemMap()[dayjs.tz.guess()] || dayjs.tz.guess();
+        $.each(['end', 'start'], function (index, elType) {
+            var $date = elements[elType + 'Date'];
+            var $time = elements[elType + 'Time'];
+            var $timezone = timezoneElements[$.inArray($date.attr('id').split('-')[0], timezoneElementsShortIds)];
+            if (!$timezone || $timezone.attr('data-in-local-timezone') !== '1') {
+                return;
+            }
+
+            var timezone = $timezone.val();
+            if (timezone === localTimezone) {
+                return;
+            }
+
+            if (!dayjs) {
+                console.warn('Trying to display a dateTimeZone element in the local timezone but dayjs library was not found. The element will be displayed in the default timezone.');
+                return;
+            }
+
+            $timezone.val(localTimezone).trigger('change.select2');
+
+            var parts = $.extend(self._getDate($date, $time), { timezone: timezone });
+            if (!parts.day) {
+                // there was probably no date selected
+                return;
+            }
+            var str = [parts.year, parts.month, parts.day].join('-') + ' ' + [parts.hours, parts.mins].join(':');
+            var date = dayjs.tz(str, 'YYYY-M-D h:m', parts.timezone);
+            var localDate = date.clone().tz(localTimezone);
+            if (typeof localDate === 'undefined' || !localDate.isValid()) {
+                return;
+            }
+
+            var localParts = {
+                year: localDate.format('YYYY'),
+                month: localDate.format('M'),
+                day: localDate.format('D'),
+                hours: localDate.format('H'),
+                mins: localDate.format('m')
+            };
+
+            self._setDate($date, parts, localParts);
+            self._setTime($time, parts, localParts);
+        });
+    },
+    _getDefaultTime: function(shiftHours){
+        shiftHours = shiftHours || 0;
+        var self = this;
+        var d = new Date();
+        var minutes = self._getRoundedMinutesValue(d.getMinutes());
+        var hours = d.getHours() + shiftHours;
+
+        if (minutes == 0) {
+            hours += 1;
+        }
+        var amPm = self._getAmPm(hours);
+        //midnight
+        if (hours < 1 || hours == 24) {
+            hours = 12;
+        }
+        return {'mins': minutes, 'hours': hours, 'amPm': amPm};
+    },
+
+    _getRoundedMinutesValue: function(mins){
+        if(mins <= 15){
+            return 15;
+        }else if(mins <= 30){
+            return 30;
+        }else if(mins <= 45){
+            return 45;
+        }else{
+            return 0;
+        }
+    },
+
+    _getCorrespondingHour: function(hours){
+        if(hours === 12){
+            return 1;
+        }else{
+            return hours + 1;
+        }
+    },
+
+    _getTimeRangeElts: function()
+    {
+        var timeRangeElts = {};
+        $('[datetimerangeid]').each(function(i, elt){
+            var $elt = $(elt);
+            var id = $elt.attr('datetimerangeid');
+            if (typeof(timeRangeElts[id]) == 'undefined') timeRangeElts[id] = {};
+            if ($elt.is('input.kmsTimeElement')) {
+                if ($elt.attr('datetimerangetype') == 'start') timeRangeElts[id].startTime = $elt;
+                else timeRangeElts[id].endTime = $elt;
+            } else {
+                if ($elt.attr('datetimerangetype') == 'start') timeRangeElts[id].startDate = $elt;
+                else timeRangeElts[id].endDate = $elt;
+            }
+        });
+        return timeRangeElts;
+    },
+    _bindOnChangeEvents: function($elts)
+    {
+        var self = this;
+        $elts.startTime.bind('change', function(){self._onChange('start', false, $elts)});
+        $elts.endTime.bind('change', function(){self._onChange('end', false, $elts)});
+        $elts.startDate.bind('change', function(){self._onChange('start', true, $elts)});
+        $elts.endDate.bind('change', function(){self._onChange('end', true, $elts)});
+    },
+    _onChange: function(chgtype, isDate, $elts)
+    {
+        var startDate = this._getDate($elts.startDate, $elts.startTime);
+        var endDate = this._getDate($elts.endDate, $elts.endTime);
+
+        if(!startDate || !endDate) {
+            return;
+        }
+
+        if (isDate) {
+            this._onDateChange(chgtype, startDate, endDate, $elts);
+        } else {
+            this._onTimeChange(chgtype, startDate, endDate, $elts);
+        }
+    },
+    _onDateChange: function(chgtype, startDate, endDate, $elts)
+    {
+        var chgdate = {};
+        try {
+            var sDate = new Date(startDate.year, startDate.month, startDate.day);
+            var eDate = new Date(endDate.year, endDate.month, endDate.day);
+        } catch(err) {
+            console.log("_onDateChange - one of the parameters is missing (year / month / day), error: " + err);
+            return;
+        }
+
+        if (sDate > eDate) {
+            if (chgtype == 'start') {
+                chgdate.year = startDate.year;
+                chgdate.month = startDate.month;
+                chgdate.day = startDate.day;
+                this._setDate($elts.endDate, endDate, chgdate);
+            }
+            else {
+                chgdate.year = endDate.year;
+                chgdate.month = endDate.month;
+                chgdate.day = endDate.day;
+                this._setDate($elts.startDate, startDate, chgdate);
+
+            }
+        }
+    },
+    _onTimeChange: function(chgtype, startDate, endDate, $elts)
+    {
+        var self = this;
+        var startTime = parseInt(startDate.hours) * 60 + parseInt(startDate.mins);
+        var endTime = parseInt(endDate.hours) * 60 + parseInt(endDate.mins);
+        //check start and end time only if date is the same (earlier start date is being handled by '_onDateChange()')
+        if (startTime >= endTime &&
+            ((startDate.year === endDate.year) &&
+                (startDate.month === endDate.month) &&
+                    (startDate.day === endDate.day))) {
+
+            if (chgtype == 'start') {
+                endTime = startTime + 60;
+                var chgdate = {
+                    'hours': Math.floor(endTime/60) % 24,
+                    'mins': endTime % 60
+                };
+                endDate.amPm = self._getAmPm(chgdate.hours);
+                if (chgdate.hours < 1) {
+                    chgdate.hours = 12;
+                }
+                this._setTime($elts.endTime, endDate, chgdate);
+            } else {
+                startTime = endTime - 60;
+                if (startTime < 60) {
+                    startTime = 60;
+                }
+                var chgdate = {
+                    'hours': Math.floor(startTime/60),
+                    'mins': startTime % 60
+                };
+                startDate.amPm = self._getAmPm(chgdate.hours);
+                this._setTime($elts.startTime, startDate, chgdate);
+            }
+
+        }
+    },
+    _getDate: function($date, $time)
+    {
+        var date = $date.val().split('/');
+        var year = parseInt(date[2]);
+        if ($date.parent().attr('data-date-format') == 'mm/dd/yyyy') {
+            var month = parseInt(date[0]);
+            var day = parseInt(date[1]);
+        } else {
+            var month = parseInt(date[1]);
+            var day = parseInt(date[0]);
+        }
+
+        var timeObj = this._getTime($time);
+        return !timeObj ? null : {
+            'year': year,
+            'month': month,
+            'day': day,
+            'hours': timeObj.hours,
+            'mins': timeObj.mins
+        }
+    },
+    //the method gets time as a string and returns array of hours and minutes where hours is 24h based.
+    _getTime: function($time)
+    {
+        var time = $time.val().split(' '),
+            amPm = time[1] ? time[1].toLowerCase() : '';
+        time = time[0].split(':');
+        var hours = parseInt(time[0]),
+            mins = parseInt(time[1]);
+        if ((amPm === 'pm' && hours !== 12) || (amPm === 'am' && hours === 12))  {
+            hours = (hours + 12) % 24;
+        }
+
+        return (isNaN(hours) || isNaN(mins)) ? null : {
+            'hours': hours,
+            'mins': mins
+        }
+    },
+
+    _setDate: function($elt, date, chgdate)
+    {
+        for (var k in chgdate) {
+            date[k] = chgdate[k];
+        }
+        if ($elt.parent().attr('data-date-format') == 'mm/dd/yyyy') {
+            date = this._appendZeros(date.month)+'/'+this._appendZeros(date.day)+'/'+date.year;
+        } else {
+            date = this._appendZeros(date.day)+'/'+this._appendZeros(date.month)+'/'+date.year;
+        }
+        $elt.val(date);
+    },
+    _setTime: function($elt, date, chgdate)
+    {
+        for (var k in chgdate) {
+            date[k] = chgdate[k];
+        }
+
+        $elt.val(this._parseDateToTimeStr(date));
+    },
+    _appendZeros: function(i)
+    {
+        var str = ''+i;
+        if (str.length === 1) str = '0'+str;
+        return str;
+    },
+    _getAmPm: function (hours) {
+        if(hours === 24 || hours === 0) return 'AM';
+        if(hours >= 12) return 'PM';
+        if(hours < 12) return 'AM';
+    },
+    /*
+     The method gets Date instance and return the time as string
+     */
+    _parseDateToTimeStr: function (date) {
+        var mins = this._appendZeros(date.mins),
+            hours = date.hours,
+            amPm;
+        if (hours > 12) {
+            hours = hours - 12;
+            amPm = date.amPm ? date.amPm : 'PM';
+        } else {
+            amPm = date.amPm ? date.amPm : 'AM';
+        }
+        return hours + ':' + mins + ' ' + amPm;
+    }
+};
+
+// init date/time elements
+$(function(){KmsTimezoneElements.main();KmsDateTimeRangeElements.main();});
