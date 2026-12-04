@@ -21,7 +21,7 @@ body {
 header,
 main,
 footer {
-    width: 840px;
+    width: 1200px;
     margin: 0 auto;
 }
 
@@ -245,4 +245,25 @@ form label {
     height: 300px;
     object-fit: cover;
     border-radius: 10px;
+}
+
+.contact-info {
+    display: flex;
+    flex-direction: column;
+    text-align: center;
+    padding: 2rem;
+}
+
+.contact-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 2rem 0;
+}
+
+button {
+    padding: 1rem;
+    border-radius: 10px;
+    background-color: var(--accent1-color);
+    color: #fff;
+    font-size: 1rem;
 }
