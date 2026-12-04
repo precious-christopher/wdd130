@@ -5,7 +5,7 @@
 }
 
 body {
-    font-size: 16px;
+    font-size: 20px;
     font-family: Roboto, Arial, sans-serif;
 }
 
@@ -39,6 +39,8 @@ p {
 
 main {
     max-width: 840px;
+    margin:0;
+    padding: o 0.5rem;
 }
 
 main img {
@@ -69,7 +71,7 @@ aside img {
 
 aside h2 {
     position: absolute;
-    top: 20px;
+    top: 16px;
     left: 50%;
     transform: translateX(-50%);
     color: #fff;

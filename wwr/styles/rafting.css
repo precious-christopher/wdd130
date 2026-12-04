@@ -363,3 +363,9 @@ h2 {
 .contact-info h1 {
     font-size: 4.5rem;
 }
+body {
+    font-family: var(--body-font);
+    color: #333;
+    background-color: #d9d9d9;
+    font-weight: 700;
+}
