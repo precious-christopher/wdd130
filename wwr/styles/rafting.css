@@ -307,7 +307,7 @@ button {
 
 .employees figure img {
     width: 100%;
-    height: 360px;
+    height: 400px;
     object-fit: cover;
     object-position: center 25%;
 }
