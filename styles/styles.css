@@ -85,20 +85,14 @@ footer {
     text-align: center;
 }
 
-.indent {
-    padding-left: 2rem;
+.box {
+    margin: 1rem;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    padding: 1rem;
+    background-color: #0c0000;
+    color: #000;
 }
 
-.cta a {
-    background-color: transparent;
-    /* no more solid orange block */
-    border: 3px solid #FF8C00;
-    /* just orange frame only */
-    color: #FF8C00;
-    /* text orange to match frame */
-    padding: 12px 25px;
-    border-radius: 8px;
-    font-weight: bold;
-    text-decoration: none;
-    display: inline-block;
+.indent {
+    padding-left: 2rem;
 }
