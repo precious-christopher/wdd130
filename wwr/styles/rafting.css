@@ -352,3 +352,26 @@ th {
     background-color: #0a4d3a;
     color: white;
 }
+
+.hero {
+    text-align: center;
+    padding: 3rem 1rem;
+}
+
+.hero p {
+    font-size: 2.5rem;
+    font-weight: 900;
+    color: var(--primary-color);
+    margin-bottom: 1rem;
+}
+
+.hero a {
+    display: inline-block;
+    font-size: 1.5rem;
+    font-weight: 800;
+    background-color: var(--secondary-color);
+    color: rgb(18, 1, 1);
+    padding: 1rem 2.5rem;
+    text-decoration: none;
+    border-radius: 3px;
+}
